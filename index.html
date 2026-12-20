@@ -176,6 +176,17 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
 #imgv img{max-height:68vh;max-width:100%;border-radius:12px;box-shadow:0 20px 50px #000;-webkit-touch-callout:default}
 #imgv .row{width:min(420px,100%);margin:0}
 #imgv a.dl{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;flex:1 1 140px}
+#fpick{position:fixed;inset:0;z-index:35;background:#14020a;overflow:auto;padding:24px 16px}
+#fpick .in{max-width:520px;margin:auto}
+#fpick h2{font-size:clamp(26px,7vw,34px);color:var(--gold);text-align:center;margin-bottom:6px}
+#fpick .note{text-align:center}
+.plist{display:grid;gap:8px;margin:14px 0}
+.plist button{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:10px;text-align:start;min-height:56px;background:var(--deep)}
+.plist button i{font:400 20px "Dela Gothic One",sans-serif;font-style:normal;width:1.8em;height:1.8em;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}
+.plist button b{overflow-wrap:anywhere}
+.plist button small{color:var(--mut);font-size:13px;text-align:end}
+.plist button.on{background:var(--gold);color:#3a0710;border-color:var(--gold)}
+.plist button.on i{border-color:#3a0710}.plist button.on small{color:#3a0710}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.anim .card{animation:none}}
 </style>
@@ -243,7 +254,7 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
           <button data-act="unopen" id="unopenBtn">オープン取り消し</button>
         </div>
         <div class="row">
-          <button data-act="startFinal">最終決戦へ（上位3組）</button>
+          <button data-act="startFinal">最終決戦へ（本番に進んだ組を選ぶ）</button>
         </div>
       </details>
     </div>
@@ -285,7 +296,7 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
 
     <h3>進行</h3>
     <div class="row">
-      <button data-act="startFinal">最終決戦を始める（上位3組）</button>
+      <button data-act="startFinal">最終決戦の組を選ぶ</button>
       <button data-act="endFinal">最終決戦をやめる</button>
     </div>
     <div class="row"><button class="danger" data-act="reset">全データをリセット</button></div>
@@ -298,6 +309,13 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
   <button class="primary" data-act="newRoom">部屋を作る（最初の1人）</button>
   <p class="or">招待された人は、QRコードかリンクから開けばOK。<br>部屋コードで入る場合はこちら：</p>
   <div class="join"><input id="joinCode" maxlength="8" placeholder="部屋コード" aria-label="部屋コード" autocomplete="off"><button data-act="joinRoom">入る</button></div>
+</div></div>
+<div id="fpick" hidden role="dialog" aria-modal="true" aria-label="最終決戦の組を選ぶ"><div class="in">
+  <h2>最終決戦に進んだ組</h2>
+  <p class="note">本番で最終決戦に進んだ組を、ネタ順にタップしてね（ふつうは3組）。</p>
+  <div class="plist" id="plist"></div>
+  <div class="row"><button class="primary" data-act="fpGo" id="fpGo">この組で最終決戦スタート</button></div>
+  <div class="row"><button data-act="fpClear">選び直す</button><button data-act="fpCancel">キャンセル</button></div>
 </div></div>
 <div id="imgv" hidden role="dialog" aria-modal="true" aria-label="結果画像">
   <img id="imgvImg" alt="採点結果の画像">
@@ -443,7 +461,7 @@ function renderScore(){
 
 function renderFinal(){
   const ids=(show.finalIds||[]).filter(combo),mine=seat?myVote(seat):null,op=show.finalOpen;
-  const nv=SEATS.filter(s=>myVote(s)).length;
+  const nv=SEATS.filter(s=>ids.includes(myVote(s))).length;
   const best=Math.max(0,...ids.map(id=>votes(id).length));
   $('final').innerHTML=`<div class="stage">
     <p class="order">FINAL ROUND</p><h2>最終決戦</h2>
@@ -455,6 +473,7 @@ function renderFinal(){
   <details class="host" open><summary>司会メニュー</summary>
     <div class="row"><button class="primary" data-act="finalOpen" ${op?'disabled':''}>投票オープン！（${nv}/9人）</button></div>
     <div class="row"><button data-act="finalUnopen" ${op?'':'disabled'}>オープン取り消し</button><button data-act="endFinal">ファーストラウンドに戻る</button></div>
+    <div class="row"><button data-act="startFinal">対象の組を選び直す</button></div>
     ${op?'<div class="row"><button data-act="replayFinal">結果発表をもう一度</button></div>':''}
   </details>`;
 }
@@ -524,9 +543,17 @@ const acts={
   unopen(){const sel=st.sel,o={...(show.open||{})};delete o[sel];seen.delete(sel);setShow({open:o})},
   next(){const i=idx(show.cur||st.sel),n=show.combos[i+1];if(n){setShow({cur:n.id});selectCombo(n.id)}},
   startFinal(){
-    const r=ranking();if(r.length<3){toast('得点オープン済みの組が3組以上必要です');return}
-    setShow({finalOn:true,finalOpen:false,finalIds:r.slice(0,3).map(x=>x.c.id),finalKey:Date.now()});
-    st.tab='score';render();scrollTo(0,0);
+    if(!show.combos.length){toast('出場者がまだいません');return}
+    pick=show.finalOn?(show.finalIds||[]).filter(combo):[];renderPick();$('fpick').hidden=false;$('fpick').scrollTop=0;
+  },
+  fpClear(){pick=[];renderPick()},
+  fpCancel(){$('fpick').hidden=true},
+  fpGo(){
+    const ids=pick.filter(combo);if(ids.length<2){toast('2組以上選んでね');return}
+    if(show.finalOn)setShow({finalIds:ids,finalOpen:false});
+    else setShow({finalOn:true,finalOpen:false,finalIds:ids,finalKey:Date.now()});
+    $('fpick').hidden=true;st.tab='score';render();scrollTo(0,0);
+    toast('最終決戦：'+ids.map(id=>combo(id).name).join('・'));
   },
   finalOpen(){setShow({finalOpen:true})},
   finalUnopen(){setShow({finalOpen:false})},
@@ -562,6 +589,12 @@ const acts={
     try{await navigator.clipboard.writeText(lines.join('\n'));toast('コピーしました。LINEなどに貼れます')}catch(e){toast('コピーできませんでした')}
   }
 };
+let pick=[];
+function renderPick(){
+  const r=ranking(),rk=Object.fromEntries(r.map(x=>[x.c.id,x]));
+  $('plist').innerHTML=show.combos.map(c=>{const k=pick.indexOf(c.id),x=rk[c.id];return `<button data-pick="${c.id}" class="${k>=0?'on':''}"><i>${k>=0?k+1:''}</i><b>${esc(c.name)}</b><small>${x?`おうち${x.rank}位・${x.t}点`:'未発表'}</small></button>`}).join('');
+  $('fpGo').textContent=pick.length?`この${pick.length}組で最終決戦スタート`:'組をタップして選んでね';$('fpGo').disabled=pick.length<2;
+}
 function move(id,d){const a=[...show.combos],i=a.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];setShow({combos:a})}
 
 document.addEventListener('click',e=>{
@@ -574,6 +607,7 @@ document.addEventListener('click',e=>{
   }
   else if(b.dataset.c)selectCombo(b.dataset.c);
   else if(b.dataset.d)setDraft(st.draft+(+b.dataset.d));
+  else if(b.dataset.pick){const id=b.dataset.pick,k=pick.indexOf(id);if(k>=0)pick.splice(k,1);else pick.push(id);renderPick()}
   else if(b.dataset.v){if(!seat)return;setJudge(seat,{final:{k:show.finalKey,v:b.dataset.v}});toast(`${combo(b.dataset.v).name}に投票しました`)}
   else if(b.dataset.act&&acts[b.dataset.act])acts[b.dataset.act](b);
 });
