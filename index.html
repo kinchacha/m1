@@ -168,6 +168,10 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
 #scorer.compact::before{content:"あなたの点数（入力・修正）";display:block;color:var(--mut);font-size:14px;font-weight:700}
 #scorer.compact .big{font-size:64px;margin-top:4px}
 .reveal .cards b{font-size:clamp(30px,9vw,40px)}
+#imgv{position:fixed;inset:0;z-index:40;background:rgba(10,1,3,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+#imgv img{max-height:68vh;max-width:100%;border-radius:12px;box-shadow:0 20px 50px #000;-webkit-touch-callout:default}
+#imgv .row{width:min(420px,100%);margin:0}
+#imgv a.dl{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;flex:1 1 140px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.anim .card{animation:none}}
 </style>
@@ -250,7 +254,8 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
     <div class="rank" id="rank"></div>
     <h3>審査員別の点数</h3>
     <div class="scroll"><table id="mx"></table></div>
-    <div class="row" style="margin-top:16px"><button data-act="copy">結果をテキストでコピー</button></div>
+    <div class="row" style="margin-top:16px"><button class="primary" data-act="story">ストーリーズ用の画像を作る</button></div>
+    <div class="row"><button data-act="copy">結果をテキストでコピー</button></div>
   </section>
 
   <section id="p-inv" hidden class="inv">
@@ -290,6 +295,12 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
   <p class="or">招待された人は、QRコードかリンクから開けばOK。<br>部屋コードで入る場合はこちら：</p>
   <div class="join"><input id="joinCode" maxlength="8" placeholder="部屋コード" aria-label="部屋コード" autocomplete="off"><button data-act="joinRoom">入る</button></div>
 </div></div>
+<div id="imgv" hidden role="dialog" aria-modal="true" aria-label="結果画像">
+  <img id="imgvImg" alt="採点結果の画像">
+  <p class="note" style="margin:0">うまく保存できないときは、画像を長押しして「写真に保存」</p>
+  <div class="row"><button class="primary" data-act="shareImg" id="shareBtn" style="font-size:16px;min-height:48px">インスタなどにシェア</button></div>
+  <div class="row"><a class="dl" id="dlImg" download="ouchi-shinsain.png">画像をダウンロード</a><button data-act="closeImg">閉じる</button></div>
+</div>
 <div id="show" hidden role="dialog" aria-modal="true" aria-label="得点発表"></div>
 <canvas id="confetti" hidden></canvas>
 <div id="toast" role="status" hidden></div>
@@ -604,6 +615,95 @@ function openStage(html){
 function finishStage(){const b=$('sBtns');if(b)b.innerHTML='<button class="go" data-act="sClose">閉じる</button>'}
 let closer=null;
 function waitClose(){return new Promise(r=>closer=r)}
+/* ===== ストーリーズ画像（データは読むだけ） ===== */
+let storyFile=null,storyUrl=null;
+function seeded(n){let t=n;return()=>{t=(t*16807)%2147483647;return t/2147483647}}
+function fitFont(x,txt,max,min,w,fam,wt=''){let f=max;x.font=`${wt} ${f}px ${fam}`;while(f>min&&x.measureText(txt).width>w){f-=2;x.font=`${wt} ${f}px ${fam}`}return f}
+function star(x,cx,cy,r){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.28:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()}
+function laurel(x,cx,cy,side){
+  x.save();x.translate(cx,cy);x.scale(side,1);x.fillStyle='#ffd23a';
+  for(let i=0;i<7;i++){const a=-1.15+i*.36,px=Math.cos(a)*120,py=Math.sin(a)*120;x.save();x.translate(-px,-py);x.rotate(a+Math.PI/2+.5);x.beginPath();x.ellipse(0,0,10,24,0,0,Math.PI*2);x.fill();x.restore()}
+  x.strokeStyle='#ffd23a';x.lineWidth=4;x.beginPath();x.arc(0,0,120,Math.PI-1.2,Math.PI+1.2);x.stroke();x.restore();
+}
+async function storyImage(){
+  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const D='"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif',B='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif';
+  const opened=ranking(),rest=show.combos.filter(c=>!isOpen(c.id));
+  const fIds=(show.finalOn&&show.finalOpen)?(show.finalIds||[]).filter(combo):[];
+  const fBest=Math.max(0,...fIds.map(id=>votes(id).length)),fWin=fIds.filter(id=>fBest>0&&votes(id).length===fBest);
+  const champ=fWin.length?fWin.map(id=>combo(id).name).join(' / '):(opened[0]?opened[0].c.name:'—');
+  const allText='おうち審査員採点結果発表優勝最終決戦ファーストラウンド全採点票点位合計未公開人で採点しました暫定1位0123456789.-—/#'+show.combos.map(c=>c.name).join('')+SEATS.map(nameOf).join('');
+  try{await Promise.race([Promise.all([document.fonts.load(`60px "Dela Gothic One"`,allText),document.fonts.load(`700 40px "Zen Kaku Gothic New"`,allText)]),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+  // 背景
+  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a8182f');g.addColorStop(.35,'#5a0814');g.addColorStop(1,'#120104');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.globalCompositeOperation='lighter';
+  for(const [cx,a] of [[160,-.32],[920,.32],[540,0]]){x.save();x.translate(cx,-80);x.rotate(a);const bg=x.createLinearGradient(0,0,0,1100);bg.addColorStop(0,'rgba(255,225,150,.30)');bg.addColorStop(1,'rgba(255,225,150,0)');x.fillStyle=bg;x.beginPath();x.moveTo(-30,0);x.lineTo(30,0);x.lineTo(260,1100);x.lineTo(-260,1100);x.closePath();x.fill();x.restore()}
+  x.restore();
+  const rnd=seeded(20261220);x.fillStyle='#ffd23a';
+  const edgeX=()=>{const v=rnd()*380;return v<190?50+v:W-50-(v-190)};
+  for(let i=0;i<46;i++){const px=edgeX(),py=60+rnd()*660,r=4+rnd()*14;x.globalAlpha=.35+rnd()*.6;star(x,px,py,r)}
+  x.globalAlpha=1;
+  for(let i=0;i<70;i++){const px=edgeX(),py=50+rnd()*640;x.save();x.translate(px,py);x.rotate(rnd()*6);x.fillStyle=['#ffd23a','#fff5e6','#ff4d5e'][i%3];x.globalAlpha=.55;x.fillRect(-7,-3,14,6);x.restore()}
+  x.globalAlpha=1;
+  // 金の枠
+  x.strokeStyle='#ffd23a';x.lineWidth=6;x.strokeRect(28,28,W-56,H-56);x.lineWidth=2;x.strokeRect(42,42,W-84,H-84);
+  for(const [cx,cy] of [[28,28],[W-28,28],[28,H-28],[W-28,H-28]]){x.fillStyle='#ffd23a';star(x,cx,cy,26)}
+  // タイトル
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle='#ffd23a';x.font=`700 34px ${B}`;x.fillText('★ おうち審査員 採点結果発表 ★',W/2,130);
+  x.font=`28px ${B}`;x.fillStyle='#f4cfc4';const d=new Date();x.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}  ${SEATS.filter(s=>judges[s]?.name||Object.keys(judges[s]?.scores||{}).length).length}人で採点しました`,W/2,178);
+  // 優勝
+  const pillW=220;x.fillStyle='#ffd23a';x.beginPath();x.roundRect(W/2-pillW/2,222,pillW,70,35);x.fill();
+  x.fillStyle='#3a0710';x.font=`48px ${D}`;x.fillText(fWin.length?'優勝':'暫定1位',W/2,276);
+  laurel(x,W/2-330,430,1);laurel(x,W/2+330,430,-1);
+  x.save();x.shadowColor='rgba(255,210,58,.8)';x.shadowBlur=40;x.fillStyle='#fff';fitFont(x,champ,128,48,560,D);x.fillText(champ,W/2,470);x.restore();
+  x.fillStyle='#ffd23a';x.font=`700 34px ${B}`;
+  const sub=fWin.length?`最終決戦 ${fBest}票獲得`:(opened[0]?`ファーストラウンド ${opened[0].t}点`:'');x.fillText(sub,W/2,560);
+  let y=610;
+  if(fIds.length){x.font=`700 28px ${B}`;x.fillStyle='#f4cfc4';const line=fIds.map(id=>`${combo(id).name} ${votes(id).length}票`).join('　/　');fitFont(x,line,30,20,940,B,'700');x.fillText(line,W/2,y+10);y+=50}
+  // 表
+  y+=50;x.fillStyle='#ffd23a';x.font=`40px ${D}`;x.fillText('ファーストラウンド 全採点',W/2,y);y+=30;
+  const X0=58,cR=56,cN=250,cJ=60,cT=118,tableW=cR+cN+cJ*9+cT;const ox=(W-tableW)/2;
+  const rows=[...opened.map(r=>({c:r.c,rank:r.rank,t:r.t,op:true})),...rest.map(c=>({c,rank:'-',t:null,op:false}))];
+  const bottom=H-150,rh=Math.max(56,Math.min(92,(bottom-y-70)/Math.max(1,rows.length)));
+  x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.roundRect(ox-12,y,tableW+24,70+rh*rows.length+12,24);x.fill();
+  x.font=`700 22px ${B}`;x.fillStyle='#f4cfc4';x.textAlign='center';
+  SEATS.forEach((s,k)=>{const n=[...nameOf(s)].slice(0,4).join('');fitFont(x,n,22,13,cJ-6,B,'700');x.fillText(n,ox+cR+cN+cJ*k+cJ/2,y+46)});x.font=`700 22px ${B}`;
+  x.fillText('順位',ox+cR/2,y+46);x.textAlign='left';x.fillText('コンビ',ox+cR+8,y+46);x.textAlign='center';x.fillStyle='#ffd23a';x.fillText('合計',ox+cR+cN+cJ*9+cT/2,y+46);
+  y+=70;
+  rows.forEach((r,i)=>{
+    const top=y+i*rh,mid=top+rh/2;
+    if(r.rank===1){x.fillStyle='rgba(255,210,58,.18)';x.beginPath();x.roundRect(ox-4,top+3,tableW+8,rh-6,12);x.fill()}
+    else if(i%2){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(ox,top,tableW,rh)}
+    x.textBaseline='middle';
+    x.fillStyle=r.rank===1?'#ffd23a':'#fff';x.font=`${Math.min(40,rh*.5)}px ${D}`;x.textAlign='center';x.fillText(String(r.rank),ox+cR/2,mid);
+    x.textAlign='left';x.fillStyle='#fff';fitFont(x,r.c.name,Math.min(34,rh*.42),18,cN-24,B,'700');x.fillText(r.c.name,ox+cR+8,mid);
+    const sc=SEATS.map(s=>scoreOf(s,r.c.id)),mx=Math.max(...sc.filter(v=>v!=null));
+    x.textAlign='center';x.font=`${Math.min(30,rh*.4)}px ${D}`;
+    sc.forEach((v,k)=>{x.fillStyle=!r.op?'rgba(255,255,255,.3)':(v!=null&&v===mx?'#ffd23a':'#fff');x.fillText(r.op?(v??'—'):'·',ox+cR+cN+cJ*k+cJ/2,mid)});
+    x.fillStyle='#ffd23a';x.font=`${Math.min(38,rh*.48)}px ${D}`;x.fillText(r.op?String(r.t):'未公開',ox+cR+cN+cJ*9+cT/2,mid);
+    x.textBaseline='alphabetic';
+  });
+  // フッター
+  x.textAlign='center';x.fillStyle='#ffd23a';x.font=`700 30px ${B}`;x.fillText('#おうち審査員  #M1グランプリ',W/2,H-82);
+  return cv;
+}
+acts.story=async b=>{
+  if(!show.combos.length){toast('まだ結果がありません');return}
+  const old=b.textContent;b.disabled=true;b.textContent='画像を作っています…';
+  try{
+    const cv=await storyImage();const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    if(storyUrl)URL.revokeObjectURL(storyUrl);storyUrl=URL.createObjectURL(blob);
+    storyFile=new File([blob],'ouchi-shinsain.png',{type:'image/png'});
+    $('imgvImg').src=storyUrl;$('dlImg').href=storyUrl;
+    let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[storyFile]}))}catch(e){}
+    $('shareBtn').hidden=!can;$('imgv').hidden=false;document.body.style.overflow='hidden';
+  }catch(e){toast('画像を作れませんでした')}
+  b.disabled=false;b.textContent=old;
+};
+acts.shareImg=async()=>{try{await navigator.share({files:[storyFile]})}catch(e){if(e&&e.name!=='AbortError')toast('シェアできませんでした。画像を長押しして保存してね')}};
+acts.closeImg=()=>{$('imgv').hidden=true;document.body.style.overflow=''};
+
 acts.sSkip=()=>{R.fast=true;const w=wakers;wakers=[];w.forEach(f=>f())};
 acts.sClose=()=>{acts.sSkip();stage.cid=null;$('show').hidden=true;$('confetti').hidden=true;document.body.style.overflow='';closer&&closer();closer=null;render()};
 function countUp(el,to,ms){
