@@ -102,7 +102,7 @@ section h3{font-size:22px;margin:24px 0 8px}
 .jlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .jlist label{font-size:13px;color:var(--mut)}
 .danger{background:transparent;border-color:#ff9a9a;color:#ffd0d0}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#3a0710;padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0008}
+#toast{white-space:pre-line;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#3a0710;padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0008}
 #show{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse 120% 80% at 50% 20%,#3a0510,#0b0103 75%);overflow:auto;text-align:center;color:#fff}
 #show .in{position:relative;max-width:560px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px 28px;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}
 .beam{position:fixed;top:-20vh;width:60vw;height:140vh;pointer-events:none;background:linear-gradient(180deg,rgba(255,230,160,.28),transparent 80%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);mix-blend-mode:screen;animation:sweep 4s ease-in-out infinite alternate}
@@ -393,14 +393,14 @@ function renderScore(){
   if(onChip&&renderScore.lastSel!==sel){onChip.scrollIntoView({block:'nearest',inline:'center'});renderScore.lastSel=sel}
   $('ord').textContent=`${i+1}組目`+(sel===show.cur?'・いまのネタ':'');
   $('cname').textContent=c.name;
-  const lock=op||!seat;
-  $('rng').disabled=lock;$('submit').hidden=op;$('submit').disabled=!seat;
+  const lock=!seat;
+  $('rng').disabled=lock;$('submit').hidden=false;$('submit').disabled=!seat;
   document.querySelectorAll('.steps button').forEach(b=>b.disabled=lock);
-  $('submit').textContent=my!=null?'点数を修正する':'この点数で決定';
-  if(op&&my!=null){$('big').textContent=my}else{$('big').textContent=st.draft;$('rng').value=st.draft}
+  $('submit').textContent=my!=null?'点数を修正する':(op?'今から点数を入れる':'この点数で決定');
+  $('big').textContent=st.draft;$('rng').value=st.draft;
   const ms=$('mystate');
   if(!seat)ms.textContent='まず上で自分の席を選んでね';
-  else if(op)ms.innerHTML=my!=null?`あなたの点数 <b>${my}点</b>（確定）`:'この組は採点しませんでした';
+  else if(op)ms.innerHTML=my!=null?`あなたの点数 <b>${my}点</b>・発表後も修正すると合計に反映されます`:'まだ入れていません。今から入れても合計に反映されます';
   else ms.innerHTML=my!=null?`提出済み <b>${my}点</b>・オープン前なら修正できます`:'まだ提出していません';
   const n=count(sel);
   $('dots').innerHTML=SEATS.map(s=>`<span class="${scoreOf(s,sel)!=null?'ok':''}">${esc(nameOf(s))}${scoreOf(s,sel)!=null?' ✓':''}</span>`).join('');
@@ -410,12 +410,12 @@ function renderScore(){
     const r=ranking().find(x=>x.c.id===sel);
     rv.className='reveal';
     rv.innerHTML=`<div class="cards">${SEATS.map((s,k)=>{const v=scoreOf(s,sel);return `<div class="card ${v!=null&&v===mx?'top':''}" style="animation-delay:${k*.12}s"><small>${esc(nameOf(s))}</small><b>${v??'—'}</b></div>`}).join('')}</div>
-    <div class="tot"><b>${total(sel)}</b><span>点・現在${r?r.rank:'-'}位</span></div><p class="note">${n}人の合計</p><button data-act="replay" style="margin-top:6px">発表演出をもう一度</button>`;
+    <div class="tot"><b>${total(sel)}</b><span>点・現在${r?r.rank:'-'}位</span></div><p class="note">${n}人の合計${n<9?`・残り${9-n}人は入れたら自動で反映`:''}</p><button data-act="replay" style="margin-top:6px">発表演出をもう一度</button>`;
   }else{
     rv.className='reveal';
     rv.innerHTML=`<p class="wait">得点オープン待ち・${n}/9人が提出</p>`;
   }
-  $('openBtn').disabled=op;$('openBtn').textContent=op?'オープン済み':`得点オープン！（${n}/9人）`;
+  $('openBtn').disabled=op;$('openBtn').textContent=op?`オープン済み（${n}/9人）`:`得点オープン！（${n}/9人${n<9?'・途中でもOK':''}）`;
   $('unopenBtn').disabled=!op;
   $('nextBtn').disabled=idx(show.cur||sel)>=show.combos.length-1;
 }
@@ -426,8 +426,8 @@ function renderFinal(){
   const best=Math.max(0,...ids.map(id=>votes(id).length));
   $('final').innerHTML=`<div class="stage">
     <p class="order">FINAL ROUND</p><h2>最終決戦</h2>
-    <p class="note">いちばん面白かった1組に投票！</p>
-    <div class="vote">${ids.map(id=>{const v=votes(id);return `<button data-v="${id}" class="${id===mine?'on':''}" ${op||!seat?'disabled':''}><span>${esc(combo(id).name)}</span>${op?`<em>${v.length}票</em>`:id===mine?'<em>✓</em>':''}</button>${op&&v.length?`<p class="note" style="margin:-4px 0 0;text-align:start">${v.map(s=>esc(nameOf(s))).join('・')}</p>`:''}`}).join('')}</div>
+    <p class="note">いちばん面白かった1組に投票！${op?'（発表後の投票・変更も反映されます）':''}</p>
+    <div class="vote">${ids.map(id=>{const v=votes(id);return `<button data-v="${id}" class="${id===mine?'on':''}" ${!seat?'disabled':''}><span>${esc(combo(id).name)}</span>${op?`<em>${v.length}票</em>`:id===mine?'<em>✓</em>':''}</button>${op&&v.length?`<p class="note" style="margin:-4px 0 0;text-align:start">${v.map(s=>esc(nameOf(s))).join('・')}</p>`:''}`}).join('')}</div>
     ${op?`<div class="champ"><p>優勝</p><h2>${ids.filter(id=>votes(id).length===best&&best>0).map(id=>esc(combo(id).name)).join(' ／ ')||'—'}</h2></div>`:`<p class="wait">${nv}/9人が投票済み</p>`}
   </div>
   <div class="dots">${SEATS.map(s=>`<span class="${myVote(s)?'ok':''}">${esc(nameOf(s))}${myVote(s)?' ✓':''}</span>`).join('')}</div>
@@ -484,10 +484,10 @@ const acts={
   },
   submit(){
     const sel=st.sel;if(!seat){toast('先に席を選んでね');return}
-    if(!sel||isOpen(sel))return;
+    if(!sel)return;
     st.last=st.draft;
     setJudge(seat,{scores:{...(judges[seat]?.scores||{}),[sel]:st.draft}});
-    toast(`${combo(sel).name}に${st.draft}点！`);
+    toast(`${combo(sel).name}に${st.draft}点！`+(isOpen(sel)?'（合計に反映しました）':''));
   },
   open(){const sel=st.sel;if(sel)setShow({open:{...(show.open||{}),[sel]:true},cur:sel})},
   newRoom(){
@@ -553,7 +553,7 @@ document.addEventListener('click',e=>{
   }
   else if(b.dataset.c)selectCombo(b.dataset.c);
   else if(b.dataset.d)setDraft(st.draft+(+b.dataset.d));
-  else if(b.dataset.v){if(!seat||show.finalOpen)return;setJudge(seat,{final:{k:show.finalKey,v:b.dataset.v}});toast(`${combo(b.dataset.v).name}に投票しました`)}
+  else if(b.dataset.v){if(!seat)return;setJudge(seat,{final:{k:show.finalKey,v:b.dataset.v}});toast(`${combo(b.dataset.v).name}に投票しました`)}
   else if(b.dataset.act&&acts[b.dataset.act])acts[b.dataset.act](b);
 });
 $('rng').addEventListener('input',e=>setDraft(+e.target.value));
@@ -583,7 +583,8 @@ const sfx={
   boom(){if(!live())return;const t=ac.currentTime;tone(t,110,1.2,1,'sine',30);noise(t,1.6,.7,6000,.4);noise(t,.3,.6,900)},
   fan(){if(!live())return;const t=ac.currentTime;[[523,0],[659,.14],[784,.28],[1047,.42],[784,.62],[1047,.76]].forEach(([f,d])=>{tone(t+d,f,.25,.18,'square');tone(t+d,f/2,.3,.15,'triangle')});[523,659,784,1047].forEach(f=>{tone(t+1,f,1.8,.12,'square');tone(t+1,f/2,1.8,.1,'triangle')});noise(t+1,2,.5,7000,.4)}
 };
-const sleep=ms=>R.fast?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+let wakers=[];
+const sleep=ms=>R.fast?Promise.resolve():new Promise(r=>{const t=setTimeout(r,ms);wakers.push(()=>{clearTimeout(t);r()})});
 function queue(fn){chain=chain.then(fn).catch(()=>{})}
 function checkShow(){
   if(firstShow)return;
@@ -597,8 +598,8 @@ function openStage(html){
 function finishStage(){const b=$('sBtns');if(b)b.innerHTML='<button class="go" data-act="sClose">閉じる</button>'}
 let closer=null;
 function waitClose(){return new Promise(r=>closer=r)}
-acts.sSkip=()=>{R.fast=true};
-acts.sClose=()=>{R.fast=true;$('show').hidden=true;$('confetti').hidden=true;document.body.style.overflow='';closer&&closer();closer=null;render()};
+acts.sSkip=()=>{R.fast=true;const w=wakers;wakers=[];w.forEach(f=>f())};
+acts.sClose=()=>{acts.sSkip();stage.cid=null;$('show').hidden=true;$('confetti').hidden=true;document.body.style.overflow='';closer&&closer();closer=null;render()};
 function countUp(el,to,ms){
   return new Promise(res=>{
     if(R.fast||!to){el.textContent=to;return res()}
@@ -612,7 +613,7 @@ function countUp(el,to,ms){
 }
 async function reveal(cid){
   const c=combo(cid);if(!c)return;
-  R={fast:reduced()};
+  R={fast:reduced()};stage={cid,done:false};
   const i=idx(cid);
   openStage(`<p class="s-ord">${i+1}組目</p><h2 class="s-name">${esc(c.name)}</h2>
     <div class="s-cards">${SEATS.map(s=>`<div class="sc" id="sc-${s}"><small>${esc(nameOf(s))}</small><b>?</b></div>`).join('')}</div>
@@ -634,16 +635,35 @@ async function reveal(cid){
   await countUp(T.querySelector('b'),total(cid),2200);
   T.classList.add('done');sfx.boom();
   await sleep(1100);
-  const after=ranking(),me=after.find(x=>x.c.id===cid),before=after.filter(x=>x.c.id!==cid);
-  const rk=me?me.rank:1;
-  $('sRank').innerHTML=`<span class="stamp ${rk===1?'gold':''}">${rk===1?'暫定1位！':`暫定${rk}位`}</span>`;
+  $('sRank').innerHTML=stampHtml(cid);
   sfx.hit();await sleep(1200);
+  $('sBoard').innerHTML=boardHtml(cid);
+  finishStage();stage.done=true;
+  await waitClose();
+}
+let stage={cid:null,done:false};
+function stampHtml(cid){const me=ranking().find(x=>x.c.id===cid),rk=me?me.rank:1;return `<span class="stamp ${rk===1?'gold':''}">${rk===1?'暫定1位！':`暫定${rk}位`}</span>`}
+function boardHtml(cid){
+  const after=ranking(),me=after.find(x=>x.c.id===cid),rk=me?me.rank:1,before=after.filter(x=>x.c.id!==cid);
   const top3=after.slice(0,3),out=before.slice(0,3).filter(x=>!top3.some(y=>y.c.id===x.c.id));
-  $('sBoard').innerHTML=`<div class="board"><p>暫定ランキング</p>
+  return `<div class="board"><p>暫定ランキング</p>
     ${[0,1,2].map(k=>{const x=top3[k];return x?`<div class="seat ${x.c.id===cid?'new':''}"><span>${x.rank}位</span><b>${esc(x.c.name)}</b><em>${x.t}</em></div>`:`<div class="seat empty"><span>${k+1}位</span><b>空席</b><em></em></div>`}).join('')}
     ${out.length?`<p class="out">暫定ランキングから外れたのは… <s>${out.map(x=>esc(x.c.name)).join('、')}</s></p>`:rk>3?`<p class="out">惜しくも${rk}位。暫定3位以内には入れず</p>`:''}</div>`;
-  finishStage();
-  await waitClose();
+}
+function refreshStage(){
+  const cid=stage.cid;if(!cid||!stage.done||$('show').hidden||!$('sTot'))return;
+  const sc=SEATS.map(s=>scoreOf(s,cid)),v=sc.filter(x=>x!=null),mx=v.length?Math.max(...v):null;
+  SEATS.forEach((s,k)=>{const el=$('sc-'+s);if(!el)return;el.classList.add('open');el.querySelector('b').textContent=sc[k]??'—';el.classList.toggle('top',sc[k]!=null&&sc[k]===mx)});
+  $('sTot').querySelector('b').textContent=total(cid);
+  $('sRank').innerHTML=stampHtml(cid);$('sBoard').innerHTML=boardHtml(cid);
+}
+function lateChanges(o,n){
+  const out=[];
+  for(const s of SEATS){
+    for(const c of show.combos){if(!isOpen(c.id))continue;const a=o[s]?.scores?.[c.id],b=n[s]?.scores?.[c.id];if(typeof b==='number'&&a!==b)out.push(`${n[s]?.name||nameOf(s)}さん → ${c.name} ${b}点`)}
+    if(show.finalOn&&show.finalOpen){const fa=o[s]?.final,fb=n[s]?.final;if(fb&&fb.k===show.finalKey&&combo(fb.v)&&(!fa||fa.k!==fb.k||fa.v!==fb.v))out.push(`${n[s]?.name||nameOf(s)}さん → ${combo(fb.v).name}に投票`)}
+  }
+  return out;
 }
 async function revealFinal(){
   const ids=(show.finalIds||[]).filter(combo);if(!ids.length)return;
@@ -700,7 +720,9 @@ function connect(){
   db.collection('judges').onSnapshot(q=>{
     if(q.metadata&&q.metadata.fromCache)return;
     const j={};q.docs.forEach(d=>{const v=d.data()||{},k=v.seat||d.id;if(SEATS.includes(k))j[k]=v});
-    judges=j;judgesReady=true;render();
+    const late=judgesReady?lateChanges(judges,j):[];
+    judges=j;judgesReady=true;render();refreshStage();
+    if(late.length)toast('あとから反映：\n'+late.slice(-3).join('\n')+(late.length>3?`\nほか${late.length-3}件`:''));
   });
 }
 
