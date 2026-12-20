@@ -271,6 +271,8 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
     <div class="scroll"><table id="mx"></table></div>
     <div class="row" style="margin-top:16px"><button class="primary" data-act="story">ストーリーズ用の画像を作る</button></div>
     <div class="row"><button class="primary" data-act="diag">審査員の診断カルテを作る</button></div>
+    <div class="row"><button data-act="backup">全データをファイルに保存（バックアップ）</button></div>
+    <p class="note">部屋のデータは無料の公開サーバーに置いているので、いつまで残るか保証がありません。終わったらバックアップと画像を保存しておくと安心です。</p>
     <div class="row"><button data-act="copy">結果をテキストでコピー</button></div>
   </section>
 
@@ -338,14 +340,15 @@ const SEATS=['s1','s2','s3','s4','s5','s6','s7','s8','s9'];
 const DEF={combos:[],cur:null,open:{},finalOn:false,finalOpen:false,finalIds:[],finalKey:0};
 const qs=new URLSearchParams(location.search);
 const ROOM=(qs.get('r')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
+let NEWROOM=false;
 const BROKER=qs.get('b')||'wss://broker.emqx.io:8084/mqtt';
 const roomUrl=()=>location.origin+location.pathname+'?r='+ROOM.toUpperCase()+(qs.get('b')?'&b='+encodeURIComponent(BROKER):'');
 function makeDb(){
-  const base='owk1/'+ROOM+'/',store={},subs=[];let ready=false;
+  const base='owk1/'+ROOM+'/',store={},subs=[];let ready=false,waited=NEWROOM;
   const c=mqtt.connect(BROKER,{clientId:'owk_'+Math.random().toString(36).slice(2,10),reconnectPeriod:2000,connectTimeout:15000,keepalive:30,clean:true});
-  const snap=p=>({exists:p in store,id:p.split('/').pop(),data:()=>store[p],metadata:{fromCache:!ready}});
+  const snap=p=>({exists:p in store,id:p.split('/').pop(),data:()=>store[p],metadata:{fromCache:!ready||(!(p in store)&&!waited)}});
   const fire=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
-  c.on('connect',()=>{banner('');c.subscribe(base+'#',{qos:1},e=>{if(e){banner('部屋に入れませんでした。開き直してね');return}setTimeout(()=>{ready=true;fire()},900)})});
+  c.on('connect',()=>{banner('');c.subscribe(base+'#',{qos:1},e=>{if(e){banner('部屋に入れませんでした。開き直してね');return}setTimeout(()=>{ready=true;fire()},900);setTimeout(()=>{waited=true;fire()},7000)})});
   c.on('reconnect',()=>{if(ready)banner('通信が切れました。再接続中…')});
   c.on('error',()=>{});
   c.on('message',(t,m)=>{
@@ -356,7 +359,7 @@ function makeDb(){
   const pub=(p,txt)=>new Promise((res,rej)=>c.publish(base+p,txt,{qos:1,retain:true},e=>e?rej(e):res()));
   return{
     doc:p=>({set:d=>pub(p,JSON.stringify(d)),delete:()=>pub(p,''),onSnapshot:fn=>{subs.push(()=>fn(snap(p)))}}),
-    collection:col=>({onSnapshot:fn=>{subs.push(()=>fn({docs:Object.keys(store).filter(k=>k.startsWith(col+'/')&&k.split('/').length===2).map(snap),metadata:{fromCache:!ready}}))}})
+    collection:col=>({onSnapshot:fn=>{subs.push(()=>fn({docs:Object.keys(store).filter(k=>k.startsWith(col+'/')&&k.split('/').length===2).map(snap),metadata:{fromCache:!ready||(!('meta/show' in store)&&!waited)}}))}})
   };
 }
 
@@ -541,7 +544,7 @@ const acts={
   replay(){if(st.sel)queue(()=>reveal(st.sel))},
   replayFinal(){queue(revealFinal)},
   snd(){sound=!sound;try{localStorage.setItem('owk-snd',sound?'1':'0')}catch(e){}unlock();sndLabel()},
-  unopen(){const sel=st.sel,o={...(show.open||{})};delete o[sel];seen.delete(sel);setShow({open:o})},
+  unopen(){const sel=st.sel,o={...(show.open||{})};delete o[sel];seen.delete(sel);saveSeen();setShow({open:o})},
   next(){const i=idx(show.cur||st.sel),n=show.combos[i+1];if(n){setShow({cur:n.id});selectCombo(n.id)}},
   startFinal(){
     if(!show.combos.length){toast('出場者がまだいません');return}
@@ -622,7 +625,11 @@ document.addEventListener('change',e=>{
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!($('p-set').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)))renderSet()},0));
 
 /* ===== 発表演出 ===== */
-let seenFinal=null,ac=null,sound=true,R={fast:true},chain=Promise.resolve();
+let seenFinal=null;
+const SEENK='owk-seen-'+ROOM;
+try{const v=JSON.parse(localStorage.getItem(SEENK)||'{}');(v.o||[]).forEach(k=>seen.add(k));if(v.f)seenFinal=v.f}catch(e){}
+function saveSeen(){try{localStorage.setItem(SEENK,JSON.stringify({o:[...seen],f:seenFinal}))}catch(e){}}
+let ac=null,sound=true,R={fast:true},chain=Promise.resolve();
 try{sound=localStorage.getItem('owk-snd')!=='0'}catch(e){}
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function sndLabel(){$('snd').textContent='効果音 '+(sound?'ON':'OFF');$('snd').setAttribute('aria-pressed',sound)}
@@ -644,8 +651,12 @@ const sleep=ms=>R.fast?Promise.resolve():new Promise(r=>{const t=setTimeout(r,ms
 function queue(fn){chain=chain.then(fn).catch(()=>{})}
 function checkShow(){
   if(firstShow)return;
-  for(const k of Object.keys(show.open||{}))if(show.open[k]&&!seen.has(k)){seen.add(k);queue(()=>reveal(k))}
+  const fresh=show.combos.filter(c=>show.open&&show.open[c.id]&&!seen.has(c.id)).map(c=>c.id);
+  fresh.forEach(k=>seen.add(k));
+  if(fresh.length===1)queue(()=>reveal(fresh[0]));
+  else if(fresh.length>1&&fresh.includes(show.cur))queue(()=>reveal(show.cur));
   if(show.finalOn&&show.finalOpen&&seenFinal!==show.finalKey){seenFinal=show.finalKey;queue(revealFinal)}
+  if(fresh.length||show.finalOpen)saveSeen();
 }
 function openStage(html){
   const S=$('show');S.innerHTML=`<div class="beam l"></div><div class="beam r"></div><div class="in">${html}<div class="s-btns" id="sBtns"><button data-act="sSkip" id="sSkip">スキップ</button></div></div>`;
@@ -743,6 +754,13 @@ async function makeImg(b,fn,name){
 }
 acts.story=b=>makeImg(b,storyImage,'ouchi-shinsain.png');
 acts.diag=b=>makeImg(b,diagImage,'ouchi-shinsain-shindan.png');
+acts.backup=async()=>{
+  if(!showReady||!judgesReady){toast('読み込み中…');return}
+  const data={app:'ouchi-shinsain',v:1,room:ROOM.toUpperCase(),savedAt:new Date().toString(),show,judges};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),name=`ouchi-shinsain-${ROOM.toUpperCase()}.json`,file=new File([blob],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('保存しました');
+};
 
 /* ===== 審査員診断（データは読むだけ） ===== */
 const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
@@ -941,7 +959,7 @@ function connect(){
     if(!s.exists&&s.metadata&&s.metadata.fromCache)return;
     clearTimeout(timer);banner('');
     show={...DEF,...(s.exists?s.data():{})};showReady=true;
-    if(firstShow){Object.keys(show.open||{}).forEach(k=>seen.add(k));if(show.finalOn&&show.finalOpen)seenFinal=show.finalKey;firstShow=false}
+    if(firstShow){Object.keys(show.open||{}).forEach(k=>seen.add(k));if(show.finalOn&&show.finalOpen)seenFinal=show.finalKey;firstShow=false;saveSeen()}
     checkShow();
     if(show.cur!==lastCur){lastCur=show.cur;if(show.cur){selectCombo(show.cur);return}}
     render();
@@ -964,7 +982,7 @@ function renderInv(){
 
 function start(){
   if(!ROOM){$('lobby').hidden=false;return}
-  try{if(sessionStorage.getItem('owk-new')===ROOM.toUpperCase()){st.tab='inv';sessionStorage.removeItem('owk-new')}}catch(e){}
+  try{if(sessionStorage.getItem('owk-new')===ROOM.toUpperCase()){st.tab='inv';NEWROOM=true;sessionStorage.removeItem('owk-new')}}catch(e){}
   document.title='おうち審査員 '+ROOM.toUpperCase();
   setDraft(st.draft);sndLabel();renderInv();render();connect();
 }
