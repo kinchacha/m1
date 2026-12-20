@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おうち審査員 漫才採点</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#740b1b;--deep:#4a0610;--card:#8e1427;--ink:#fff5e6;--mut:#f4cfc4;--gold:#ffd23a;--line:rgba(255,245,230,.2)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(ellipse 90% 420px at 50% 0,#a8182f,transparent) no-repeat;color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.scroll{overflow-x:auto}
+header{position:sticky;top:0;z-index:5;background:var(--deep);border-bottom:1px solid var(--line)}
+.bar{max-width:820px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+h1{font:400 21px/1.05 "Dela Gothic One",sans-serif;margin:0;flex:1 1 auto;letter-spacing:.02em}
+h1 small{display:block;font:13px "Zen Kaku Gothic New",sans-serif;color:var(--mut);margin-top:3px}
+nav{display:flex;gap:4px}
+main{max-width:820px;margin:auto;padding:16px 16px 96px}
+h2,h3{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+nav button{background:transparent;border-color:transparent;font-weight:700}
+nav button[aria-current=true]{background:var(--gold);color:#3a0710}
+.primary{background:var(--gold);color:#3a0710;border:0;font-weight:700;font-size:18px;min-height:56px;width:100%}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--gold);height:44px}
+.banner{background:var(--gold);color:#3a0710;padding:10px 16px;text-align:center;font-weight:700}
+.note{color:var(--mut);font-size:14px;margin:6px 0}
+.seatbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.seatbar b{font-size:18px}
+.seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+.seats button{min-height:64px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.seats button small{color:var(--mut);font-size:13px}
+.seats button.on{outline:3px solid var(--gold)}
+.namebox{display:flex;gap:8px;margin-bottom:16px}
+.namebox button{flex:none}
+.chips{display:flex;gap:6px;padding-bottom:6px;margin-bottom:10px}
+.chips button{flex:none;min-height:40px;font-size:14px;border-radius:999px;background:var(--deep)}
+.chips button.on{background:var(--gold);color:#3a0710;border-color:var(--gold);font-weight:700}
+.chips button.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5a5a;margin-right:6px;vertical-align:1px}
+.stage{background:var(--deep);border-radius:20px;padding:20px 18px 22px;text-align:center;border:1px solid var(--line);box-shadow:0 30px 60px -30px #000}
+.order{margin:0;color:var(--gold);font-weight:700;font-size:14px}
+.cname{font-size:clamp(30px,8vw,48px);margin:6px 0 4px;overflow-wrap:anywhere}
+.big{font:400 clamp(96px,30vw,150px)/1 "Dela Gothic One",sans-serif;color:var(--gold);display:block;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.unit{font-size:18px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.steps button{font-size:18px;font-weight:700}
+.mystate{margin:10px 0 0;color:var(--mut)}
+.mystate b{color:var(--gold)}
+.dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px 0}
+.dots span{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.dots span.ok{background:var(--gold);color:#3a0710;border-color:var(--gold);font-weight:700}
+.reveal{margin-top:18px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;perspective:600px}
+.card{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;border:1px solid var(--line)}
+.card small{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card b{font:400 34px/1.1 "Dela Gothic One",sans-serif}
+.card.top b{color:var(--gold)}
+.anim .card{animation:flip .5s both}
+@keyframes flip{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+.tot{display:flex;justify-content:center;align-items:baseline;gap:12px;margin:16px 0 4px;flex-wrap:wrap}
+.tot b{font:400 64px/1 "Dela Gothic One",sans-serif;color:var(--gold)}
+.tot span{font-weight:700;font-size:20px}
+.wait{text-align:center;color:var(--mut);margin:18px 0}
+details.host{margin-top:20px;border:1px dashed var(--line);border-radius:14px;padding:4px 14px}
+details.host summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.row button{flex:1 1 140px}
+.final h2{font-size:clamp(30px,8vw,44px);color:var(--gold);text-align:center;margin-bottom:6px}
+.vote{display:grid;gap:10px;margin:16px 0}
+.vote button{min-height:72px;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;background:var(--card)}
+.vote button:disabled{opacity:1;cursor:default}
+.vote button.on{background:var(--gold);color:#3a0710;border-color:var(--gold)}
+.vote button em{font:400 28px "Dela Gothic One",sans-serif;font-style:normal}
+.champ{text-align:center;padding:18px;border-radius:18px;background:var(--gold);color:#3a0710;margin-bottom:16px}
+.champ p{margin:0;font-weight:700}
+.final .champ h2,.champ h2{color:#3a0710;font-size:clamp(32px,9vw,52px);margin-top:4px;overflow-wrap:anywhere}
+.rank{display:grid;gap:8px;margin:12px 0 24px}
+.rk{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:10px 12px}
+.rk .n{font:400 26px "Dela Gothic One",sans-serif;text-align:center}
+.rk.r1 .n{color:var(--gold)}
+.rk .nm{font-weight:700;overflow-wrap:anywhere}
+.rk .b{height:8px;border-radius:4px;background:rgba(255,245,230,.12);margin-top:6px}
+.rk .b i{display:block;height:100%;border-radius:4px;background:var(--gold)}
+.rk .t{font:400 24px "Dela Gothic One",sans-serif;text-align:end}
+.rk .t small{display:block;font:12px "Zen Kaku Gothic New",sans-serif;color:var(--mut)}
+.rk.off{opacity:.55}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:start;position:sticky;left:0;background:var(--bg);max-width:9em;overflow:hidden;text-overflow:ellipsis}
+td.sum{color:var(--gold);font-weight:700}
+td.hi{color:var(--gold)}
+section h3{font-size:22px;margin:24px 0 8px}
+.clist{display:grid;gap:8px}
+.ci{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:6px;align-items:center}
+.ci .o{text-align:center;font-weight:700;color:var(--gold)}
+.ci .bt{display:flex;gap:4px}
+.ci .bt button{padding:0 10px}
+.ci button.cur{background:var(--gold);color:#3a0710}
+.jlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.jlist label{font-size:13px;color:var(--mut)}
+.danger{background:transparent;border-color:#ff9a9a;color:#ffd0d0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#3a0710;padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0008}
+#show{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse 120% 80% at 50% 20%,#3a0510,#0b0103 75%);overflow:auto;text-align:center;color:#fff}
+#show .in{position:relative;max-width:560px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px 28px;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.beam{position:fixed;top:-20vh;width:60vw;height:140vh;pointer-events:none;background:linear-gradient(180deg,rgba(255,230,160,.28),transparent 80%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);mix-blend-mode:screen;animation:sweep 4s ease-in-out infinite alternate}
+.beam.l{left:-10vw;transform-origin:50% 0;--a:-18deg;--b:14deg}.beam.r{right:-10vw;transform-origin:50% 0;--a:18deg;--b:-14deg;animation-delay:-2s}
+@keyframes sweep{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
+.s-ord{margin:0;color:var(--gold);font-weight:700;letter-spacing:.1em}
+.s-name{font:400 clamp(34px,10vw,56px)/1.05 "Dela Gothic One",sans-serif;margin:0;overflow-wrap:anywhere;text-shadow:0 0 30px rgba(255,210,58,.35)}
+.s-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;perspective:700px}
+.sc{border-radius:12px;padding:8px 4px 6px;background:#2a050c;border:1px solid rgba(255,210,58,.35)}
+.sc small{display:block;font-size:13px;color:#f4cfc4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc b{display:block;font:400 clamp(30px,9vw,42px)/1.1 "Dela Gothic One",sans-serif;color:rgba(255,255,255,.25)}
+.sc.open{background:linear-gradient(#5a0a18,#33040d);animation:flipIn .45s both}
+.sc.open b{color:#fff}
+.sc.top{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(255,210,58,.6)}
+.sc.top b{color:var(--gold)}
+@keyframes flipIn{from{transform:rotateY(100deg) scale(.8)}60%{transform:rotateY(-10deg) scale(1.08)}to{transform:none}}
+.s-tot small{display:block;color:#f4cfc4;font-weight:700}
+.s-tot b{font:400 clamp(88px,28vw,140px)/1 "Dela Gothic One",sans-serif;color:var(--gold);text-shadow:0 0 40px rgba(255,210,58,.55);font-variant-numeric:tabular-nums}
+.s-tot.done b{animation:thump .5s}
+@keyframes thump{40%{transform:scale(1.15)}}
+.stamp{justify-self:center;align-self:center;display:inline-block;margin:0 auto;font:400 clamp(30px,9vw,44px)/1 "Dela Gothic One",sans-serif;color:#fff;background:#e8213a;padding:12px 22px;border-radius:10px;transform:rotate(-5deg);box-shadow:0 10px 30px rgba(0,0,0,.5);animation:stampIn .45s cubic-bezier(.2,1.6,.4,1) both}
+.stamp.gold{background:var(--gold);color:#3a0710}
+@keyframes stampIn{from{transform:rotate(-5deg) scale(3);opacity:0}to{transform:rotate(-5deg) scale(1);opacity:1}}
+.board{background:rgba(255,255,255,.06);border:1px solid rgba(255,210,58,.3);border-radius:16px;padding:12px;animation:rise .5s both}
+.board>p{margin:0 0 8px;font-weight:700;color:var(--gold)}
+.seat{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#2a050c;margin-top:6px;text-align:start}
+.seat span{font:400 18px "Dela Gothic One",sans-serif;color:var(--gold)}
+.seat b{overflow-wrap:anywhere}.seat em{font:400 20px "Dela Gothic One",sans-serif;font-style:normal}
+.seat.new{background:var(--gold);color:#3a0710;animation:glow 1.2s ease-in-out 3}
+.seat.new span{color:#3a0710}
+.seat.empty{color:rgba(255,255,255,.4)}
+@keyframes glow{50%{box-shadow:0 0 0 4px rgba(255,210,58,.4),0 0 30px rgba(255,210,58,.7)}}
+.out{margin:10px 0 0;color:#f4cfc4}.out s{color:#fff;font-weight:700}
+@keyframes rise{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.s-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.s-btns button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff;min-width:120px}
+.s-btns button.go{background:var(--gold);color:#3a0710;border:0;font-weight:700}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;height:220px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:6px}
+.col i{display:block;background:linear-gradient(var(--gold),#c98a00);border-radius:8px 8px 2px 2px;height:0;transition:height .4s cubic-bezier(.2,1.4,.4,1)}
+.col em{font:400 30px "Dela Gothic One",sans-serif;font-style:normal;color:var(--gold)}
+.col b{font-size:15px;overflow-wrap:anywhere;line-height:1.2;min-height:2.4em}
+.col.win i{box-shadow:0 0 30px rgba(255,210,58,.9)}
+.vlog{min-height:2.4em;font-size:20px;font-weight:700}
+.vlog span{color:var(--gold)}
+.vlog.pop{animation:rise .35s both}
+.crown{font:400 clamp(44px,14vw,80px)/1.05 "Dela Gothic One",sans-serif;color:var(--gold);overflow-wrap:anywhere;text-shadow:0 0 40px rgba(255,210,58,.7);animation:stampIn .6s cubic-bezier(.2,1.6,.4,1) both}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:21}
+.sndbtn{min-height:40px;padding:0 10px;font-size:13px;background:transparent}
+@media(prefers-reduced-motion:reduce){.beam{animation:none}.sc.open,.stamp,.board,.crown,.seat.new,.vlog.pop,.s-tot.done b{animation:none}.col i{transition:none}}
+#lobby{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse 120% 80% at 50% 10%,#a8182f,#3a0510 70%);display:flex;align-items:center;justify-content:center;padding:24px 16px;text-align:center}
+#lobby .in{max-width:420px;width:100%;display:grid;gap:14px}
+#lobby h2{font-size:clamp(40px,12vw,60px);color:var(--gold)}
+#lobby .or{color:var(--mut);font-size:14px}
+.join{display:flex;gap:8px}.join input{text-transform:uppercase;letter-spacing:.15em;text-align:center;font-weight:700}.join button{flex:none}
+.inv{text-align:center}
+.code{font:400 clamp(40px,12vw,56px)/1 "Dela Gothic One",sans-serif;color:var(--gold);letter-spacing:.12em;margin:6px 0 14px}
+.qr{background:#fff;border-radius:16px;padding:14px;width:min(280px,80vw);margin:0 auto 14px}
+.qr svg{display:block;width:100%;height:auto}
+.url{font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin:0 0 12px}
+a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#06c755;color:#fff;font-weight:700;text-decoration:none;flex:1 1 140px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.anim .card{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>おうち審査員<small>テレビを見ながら9人で採点</small></h1>
+    <button class="sndbtn" data-act="snd" id="snd">効果音 ON</button>
+    <nav>
+      <button id="t-score" data-tab="score">採点</button>
+      <button id="t-res" data-tab="res">結果</button>
+      <button id="t-set" data-tab="set">設定</button>
+      <button id="t-inv" data-tab="inv">招待</button>
+    </nav>
+  </div>
+  <div class="banner" id="banner" hidden></div>
+</header>
+
+<main>
+  <section id="p-score">
+    <div class="seatbar">
+      <span>あなたの席：<b id="myname">未選択</b></span>
+      <button data-act="chseat" id="chseat">席を選ぶ</button>
+    </div>
+    <div id="seatpick" hidden>
+      <p class="note">自分の席をタップ。空席なら名前を入れてね。</p>
+      <div class="seats" id="seats"></div>
+      <div class="namebox" id="namebox" hidden>
+        <input id="nm" maxlength="12" placeholder="名前（例：たけし）" aria-label="あなたの名前">
+        <button data-act="nmok" class="primary" style="width:auto;min-height:44px;font-size:16px">決定</button>
+      </div>
+    </div>
+
+    <div id="empty" class="stage" hidden>
+      <h2 class="cname" style="font-size:28px">出場者がまだいません</h2>
+      <p class="note">設定タブで、ネタ順に出場者を登録してね。</p>
+      <button data-tab="set" class="primary">出場者を登録する</button>
+    </div>
+
+    <div id="round1">
+      <div class="scroll chips" id="chips"></div>
+      <div class="stage">
+        <p class="order" id="ord"></p>
+        <h2 class="cname" id="cname">—</h2>
+        <div id="scorer">
+          <output class="big" id="big" for="rng">85</output><span class="unit">点</span>
+          <input type="range" id="rng" min="50" max="100" step="1" value="85" aria-label="点数">
+          <div class="steps">
+            <button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button>
+          </div>
+          <button class="primary" data-act="submit" id="submit">この点数で決定</button>
+          <p class="mystate" id="mystate"></p>
+        </div>
+        <div class="reveal" id="reveal"></div>
+      </div>
+      <div class="dots" id="dots"></div>
+      <details class="host" id="host">
+        <summary>司会メニュー（だれか1人が操作）</summary>
+        <div class="row">
+          <button class="primary" data-act="open" id="openBtn">得点オープン！</button>
+        </div>
+        <div class="row">
+          <button data-act="next" id="nextBtn">次の組へ →</button>
+          <button data-act="unopen" id="unopenBtn">オープン取り消し</button>
+        </div>
+        <div class="row">
+          <button data-act="startFinal">最終決戦へ（上位3組）</button>
+        </div>
+      </details>
+    </div>
+
+    <div id="final" class="final" hidden></div>
+  </section>
+
+  <section id="p-res" hidden>
+    <div id="champ"></div>
+    <h3 style="margin-top:4px">ファーストラウンド順位</h3>
+    <p class="note">得点オープンした組だけが順位に入ります。</p>
+    <div class="rank" id="rank"></div>
+    <h3>審査員別の点数</h3>
+    <div class="scroll"><table id="mx"></table></div>
+    <div class="row" style="margin-top:16px"><button data-act="copy">結果をテキストでコピー</button></div>
+  </section>
+
+  <section id="p-inv" hidden class="inv">
+    <h3 style="margin-top:4px">みんなを招待</h3>
+    <p class="note">このQRコードを読み取るか、リンクを送ってね。ログインは不要です。</p>
+    <div class="code" id="roomCode"></div>
+    <div class="qr" id="qr"></div>
+    <p class="url" id="roomUrl"></p>
+    <div class="row"><button data-act="copyUrl">リンクをコピー</button><a class="btn" id="lineBtn" target="_blank" rel="noopener">LINEで送る</a></div>
+    <p class="note">部屋のデータはリンクを知っている人なら誰でも見たり書き込んだりできます。点数以外の大事な情報は入れないでね。</p>
+    <p><a href="./" style="color:var(--mut)">別の部屋を作る・入る</a></p>
+  </section>
+
+  <section id="p-set" hidden>
+    <h3 style="margin-top:4px">出場者（ネタ順）</h3>
+    <p class="note">1行に1組ずつ書いて「まとめて追加」。名前は下の欄でいつでも直せます。</p>
+    <textarea id="bulk" rows="4" placeholder="1組目のコンビ名&#10;2組目のコンビ名&#10;…"></textarea>
+    <div class="row"><button class="primary" data-act="bulk" style="font-size:16px;min-height:48px">まとめて追加</button></div>
+    <div class="clist" id="clist"></div>
+
+    <h3>審査員の名前（9席）</h3>
+    <div class="jlist" id="jlist"></div>
+
+    <h3>進行</h3>
+    <div class="row">
+      <button data-act="startFinal">最終決戦を始める（上位3組）</button>
+      <button data-act="endFinal">最終決戦をやめる</button>
+    </div>
+    <div class="row"><button class="danger" data-act="reset">全データをリセット</button></div>
+    <p class="note">リセットすると全員の点数・出場者・名前が消えます（ボタンを2回押すと実行）。</p>
+  </section>
+</main>
+<div id="lobby" hidden><div class="in">
+  <h2>おうち審査員</h2>
+  <p>テレビの漫才を見ながら、みんなのスマホで採点。<br>ログイン不要です。</p>
+  <button class="primary" data-act="newRoom">部屋を作る（最初の1人）</button>
+  <p class="or">招待された人は、QRコードかリンクから開けばOK。<br>部屋コードで入る場合はこちら：</p>
+  <div class="join"><input id="joinCode" maxlength="8" placeholder="部屋コード" aria-label="部屋コード" autocomplete="off"><button data-act="joinRoom">入る</button></div>
+</div></div>
+<div id="show" hidden role="dialog" aria-modal="true" aria-label="得点発表"></div>
+<canvas id="confetti" hidden></canvas>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEATS=['s1','s2','s3','s4','s5','s6','s7','s8','s9'];
+const DEF={combos:[],cur:null,open:{},finalOn:false,finalOpen:false,finalIds:[],finalKey:0};
+const qs=new URLSearchParams(location.search);
+const ROOM=(qs.get('r')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
+const BROKER=qs.get('b')||'wss://broker.emqx.io:8084/mqtt';
+const roomUrl=()=>location.origin+location.pathname+'?r='+ROOM.toUpperCase()+(qs.get('b')?'&b='+encodeURIComponent(BROKER):'');
+function makeDb(){
+  const base='owk1/'+ROOM+'/',store={},subs=[];let ready=false;
+  const c=mqtt.connect(BROKER,{clientId:'owk_'+Math.random().toString(36).slice(2,10),reconnectPeriod:2000,connectTimeout:15000,keepalive:30,clean:true});
+  const snap=p=>({exists:p in store,id:p.split('/').pop(),data:()=>store[p],metadata:{fromCache:!ready}});
+  const fire=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
+  c.on('connect',()=>{banner('');c.subscribe(base+'#',{qos:1},e=>{if(e){banner('部屋に入れませんでした。開き直してね');return}setTimeout(()=>{ready=true;fire()},900)})});
+  c.on('reconnect',()=>{if(ready)banner('通信が切れました。再接続中…')});
+  c.on('error',()=>{});
+  c.on('message',(t,m)=>{
+    if(!t.startsWith(base))return;const p=t.slice(base.length),txt=m.toString();
+    if(!txt)delete store[p];else{try{store[p]=JSON.parse(txt)}catch(e){return}}
+    if(ready)fire();
+  });
+  const pub=(p,txt)=>new Promise((res,rej)=>c.publish(base+p,txt,{qos:1,retain:true},e=>e?rej(e):res()));
+  return{
+    doc:p=>({set:d=>pub(p,JSON.stringify(d)),delete:()=>pub(p,''),onSnapshot:fn=>{subs.push(()=>fn(snap(p)))}}),
+    collection:col=>({onSnapshot:fn=>{subs.push(()=>fn({docs:Object.keys(store).filter(k=>k.startsWith(col+'/')&&k.split('/').length===2).map(snap),metadata:{fromCache:!ready}}))}})
+  };
+}
+
+let db=null,show={...DEF},judges={},showReady=false,judgesReady=false,firstShow=true,lastCur=null,picking=false,pendSeat=null;
+const seen=new Set();
+let st={tab:'score',sel:null,draft:85,last:85};
+let seat=null;try{seat=localStorage.getItem('owk-seat-'+ROOM)}catch(e){}
+const remember=s=>{try{localStorage.setItem('owk-seat-'+ROOM,s)}catch(e){}};
+
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+function banner(m){const b=$('banner');b.textContent=m||'';b.hidden=!m}
+
+const pend={},busy={};
+function save(p,d){if(!db){toast('共有データに接続していません');return}pend[p]=d;flush(p)}
+async function flush(p){
+  if(busy[p]||!(p in pend))return;
+  busy[p]=1;const d=pend[p];delete pend[p];
+  try{d===null?await db.doc(p).delete():await db.doc(p).set(d)}
+  catch(e){toast('保存できませんでした。通信状態を確認してね')}
+  busy[p]=0;flush(p);
+}
+function setShow(patch){if(!showReady){toast('読み込み中…');return}show={...show,...patch};save('meta/show',{...show});checkShow();render()}
+function setJudge(s,patch){if(!judgesReady){toast('読み込み中…');return}const d={seat:s,name:'',scores:{},...(judges[s]||{}),...patch};judges[s]=d;save('judges/'+s,d);render()}
+
+const combo=id=>show.combos.find(c=>c.id===id);
+const idx=id=>show.combos.findIndex(c=>c.id===id);
+const nameOf=s=>(judges[s]&&judges[s].name)||('審査員'+s.slice(1));
+const scoreOf=(s,cid)=>{const v=judges[s]?.scores?.[cid];return typeof v==='number'?v:null};
+const total=cid=>SEATS.reduce((a,s)=>a+(scoreOf(s,cid)??0),0);
+const count=cid=>SEATS.filter(s=>scoreOf(s,cid)!=null).length;
+const isOpen=cid=>!!(show.open&&show.open[cid]);
+function ranking(){
+  const r=show.combos.filter(c=>isOpen(c.id)).map(c=>({c,t:total(c.id),n:count(c.id)})).sort((a,b)=>b.t-a.t);
+  r.forEach((x,i)=>x.rank=i&&x.t===r[i-1].t?r[i-1].rank:i+1);return r;
+}
+const myVote=s=>{const f=judges[s]?.final;return f&&f.k===show.finalKey?f.v:null};
+const votes=cid=>SEATS.filter(s=>myVote(s)===cid);
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function selected(){if(st.sel&&combo(st.sel))return st.sel;return show.cur&&combo(show.cur)?show.cur:(show.combos[0]?.id||null)}
+function selectCombo(id){st.sel=id;const my=seat?scoreOf(seat,id):null;st.draft=my??st.last??85;render()}
+function setDraft(v){st.draft=Math.max(50,Math.min(100,v));$('big').textContent=st.draft;$('rng').value=st.draft}
+
+function render(){
+  for(const t of['score','res','set','inv']){$('p-'+t).hidden=st.tab!==t;$('t-'+t).setAttribute('aria-current',st.tab===t)}
+  renderSeat();renderScore();renderRes();
+  const a=document.activeElement;
+  if(!($('p-set').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)))renderSet();
+}
+
+function renderSeat(){
+  $('myname').textContent=seat?nameOf(seat):'未選択';
+  $('chseat').textContent=seat?'席を変える':'席を選ぶ';
+  $('seatpick').hidden=!(picking||!seat);
+  $('seats').innerHTML=SEATS.map((s,i)=>{
+    const nm=judges[s]?.name;
+    return `<button data-seat="${s}" class="${s===seat?'on':''}">${i+1}番席<small>${nm?esc(nm):'空席'}</small></button>`;
+  }).join('');
+}
+
+function renderScore(){
+  const has=show.combos.length>0;
+  $('empty').hidden=has;
+  $('final').hidden=!(has&&show.finalOn);
+  $('round1').hidden=!has||show.finalOn;
+  if(!has)return;
+  if(show.finalOn){renderFinal();return}
+  const sel=selected();st.sel=sel;
+  const c=combo(sel),i=idx(sel),op=isOpen(sel),my=seat?scoreOf(seat,sel):null;
+  $('chips').innerHTML=show.combos.map((x,j)=>`<button data-c="${x.id}" class="${x.id===sel?'on':''} ${x.id===show.cur&&!isOpen(x.id)?'live':''}">${j+1}. ${esc(x.name)}${seat&&scoreOf(seat,x.id)!=null?' ✓':''}</button>`).join('');
+  const onChip=$('chips').querySelector('.on');
+  if(onChip&&renderScore.lastSel!==sel){onChip.scrollIntoView({block:'nearest',inline:'center'});renderScore.lastSel=sel}
+  $('ord').textContent=`${i+1}組目`+(sel===show.cur?'・いまのネタ':'');
+  $('cname').textContent=c.name;
+  const lock=op||!seat;
+  $('rng').disabled=lock;$('submit').hidden=op;$('submit').disabled=!seat;
+  document.querySelectorAll('.steps button').forEach(b=>b.disabled=lock);
+  $('submit').textContent=my!=null?'点数を修正する':'この点数で決定';
+  if(op&&my!=null){$('big').textContent=my}else{$('big').textContent=st.draft;$('rng').value=st.draft}
+  const ms=$('mystate');
+  if(!seat)ms.textContent='まず上で自分の席を選んでね';
+  else if(op)ms.innerHTML=my!=null?`あなたの点数 <b>${my}点</b>（確定）`:'この組は採点しませんでした';
+  else ms.innerHTML=my!=null?`提出済み <b>${my}点</b>・オープン前なら修正できます`:'まだ提出していません';
+  const n=count(sel);
+  $('dots').innerHTML=SEATS.map(s=>`<span class="${scoreOf(s,sel)!=null?'ok':''}">${esc(nameOf(s))}${scoreOf(s,sel)!=null?' ✓':''}</span>`).join('');
+  const rv=$('reveal');
+  if(op){
+    const sc=SEATS.map(s=>scoreOf(s,sel)).filter(v=>v!=null),mx=Math.max(...sc);
+    const r=ranking().find(x=>x.c.id===sel);
+    rv.className='reveal';
+    rv.innerHTML=`<div class="cards">${SEATS.map((s,k)=>{const v=scoreOf(s,sel);return `<div class="card ${v!=null&&v===mx?'top':''}" style="animation-delay:${k*.12}s"><small>${esc(nameOf(s))}</small><b>${v??'—'}</b></div>`}).join('')}</div>
+    <div class="tot"><b>${total(sel)}</b><span>点・現在${r?r.rank:'-'}位</span></div><p class="note">${n}人の合計</p><button data-act="replay" style="margin-top:6px">発表演出をもう一度</button>`;
+  }else{
+    rv.className='reveal';
+    rv.innerHTML=`<p class="wait">得点オープン待ち・${n}/9人が提出</p>`;
+  }
+  $('openBtn').disabled=op;$('openBtn').textContent=op?'オープン済み':`得点オープン！（${n}/9人）`;
+  $('unopenBtn').disabled=!op;
+  $('nextBtn').disabled=idx(show.cur||sel)>=show.combos.length-1;
+}
+
+function renderFinal(){
+  const ids=(show.finalIds||[]).filter(combo),mine=seat?myVote(seat):null,op=show.finalOpen;
+  const nv=SEATS.filter(s=>myVote(s)).length;
+  const best=Math.max(0,...ids.map(id=>votes(id).length));
+  $('final').innerHTML=`<div class="stage">
+    <p class="order">FINAL ROUND</p><h2>最終決戦</h2>
+    <p class="note">いちばん面白かった1組に投票！</p>
+    <div class="vote">${ids.map(id=>{const v=votes(id);return `<button data-v="${id}" class="${id===mine?'on':''}" ${op||!seat?'disabled':''}><span>${esc(combo(id).name)}</span>${op?`<em>${v.length}票</em>`:id===mine?'<em>✓</em>':''}</button>${op&&v.length?`<p class="note" style="margin:-4px 0 0;text-align:start">${v.map(s=>esc(nameOf(s))).join('・')}</p>`:''}`}).join('')}</div>
+    ${op?`<div class="champ"><p>優勝</p><h2>${ids.filter(id=>votes(id).length===best&&best>0).map(id=>esc(combo(id).name)).join(' ／ ')||'—'}</h2></div>`:`<p class="wait">${nv}/9人が投票済み</p>`}
+  </div>
+  <div class="dots">${SEATS.map(s=>`<span class="${myVote(s)?'ok':''}">${esc(nameOf(s))}${myVote(s)?' ✓':''}</span>`).join('')}</div>
+  <details class="host" open><summary>司会メニュー</summary>
+    <div class="row"><button class="primary" data-act="finalOpen" ${op?'disabled':''}>投票オープン！（${nv}/9人）</button></div>
+    <div class="row"><button data-act="finalUnopen" ${op?'':'disabled'}>オープン取り消し</button><button data-act="endFinal">ファーストラウンドに戻る</button></div>
+    ${op?'<div class="row"><button data-act="replayFinal">結果発表をもう一度</button></div>':''}
+  </details>`;
+}
+
+function champText(){
+  if(!(show.finalOn&&show.finalOpen))return '';
+  const ids=(show.finalIds||[]).filter(combo),best=Math.max(0,...ids.map(id=>votes(id).length));
+  return ids.filter(id=>votes(id).length===best&&best>0).map(id=>combo(id).name).join(' ／ ');
+}
+
+function renderRes(){
+  const ch=champText();
+  $('champ').innerHTML=ch?`<div class="champ"><p>優勝</p><h2>${esc(ch)}</h2></div>`:'';
+  const r=ranking(),top=Math.max(1,...r.map(x=>x.t));
+  const rest=show.combos.filter(c=>!isOpen(c.id));
+  $('rank').innerHTML=(r.map(x=>`<div class="rk r${x.rank}"><div class="n">${x.rank}</div><div><div class="nm">${esc(x.c.name)}</div><div class="b"><i style="width:${x.t/top*100}%"></i></div></div><div class="t">${x.t}<small>${x.n}人</small></div></div>`).join('')+
+    rest.map(c=>`<div class="rk off"><div class="n">–</div><div class="nm">${esc(c.name)}</div><div class="t"><small>未公開</small></div></div>`).join(''))||'<p class="note">まだ出場者がいません。</p>';
+  const head=`<thead><tr><th>組</th>${SEATS.map(s=>`<th>${esc(nameOf(s))}</th>`).join('')}<th>合計</th></tr></thead>`;
+  const body=show.combos.map(c=>{const op=isOpen(c.id),sc=SEATS.map(s=>scoreOf(s,c.id)),mx=Math.max(...sc.filter(v=>v!=null));
+    return `<tr><td>${esc(c.name)}</td>${sc.map(v=>`<td class="${op&&v!=null&&v===mx?'hi':''}">${op?(v??'—'):(v!=null?'✓':'')}</td>`).join('')}<td class="sum">${op?total(c.id):'未公開'}</td></tr>`}).join('');
+  const opened=show.combos.filter(c=>isOpen(c.id));
+  const avg=SEATS.map(s=>{const v=opened.map(c=>scoreOf(s,c.id)).filter(x=>x!=null);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'—'});
+  $('mx').innerHTML=head+`<tbody>${body}</tbody>`+(opened.length?`<tfoot><tr><td>平均</td>${avg.map(a=>`<td>${a}</td>`).join('')}<td></td></tr></tfoot>`:'');
+}
+
+function renderSet(){
+  $('clist').innerHTML=show.combos.map((c,i)=>`<div class="ci"><span class="o">${i+1}</span><input id="cn-${c.id}" value="${esc(c.name)}" maxlength="30" aria-label="${i+1}組目の名前"><div class="bt">
+    <button data-act="setcur" data-id="${c.id}" class="${c.id===show.cur?'cur':''}" title="いまのネタにする">今</button>
+    <button data-act="up" data-id="${c.id}" ${i?'':'disabled'} aria-label="上へ">↑</button>
+    <button data-act="down" data-id="${c.id}" ${i<show.combos.length-1?'':'disabled'} aria-label="下へ">↓</button>
+    <button data-act="del" data-id="${c.id}" aria-label="削除">✕</button></div></div>`).join('')||'<p class="note">まだ登録されていません。</p>';
+  $('jlist').innerHTML=SEATS.map((s,i)=>`<div><label for="jn-${s}">${i+1}番席</label><input id="jn-${s}" maxlength="12" value="${esc(judges[s]?.name||'')}" placeholder="空席"></div>`).join('');
+}
+
+function armed(b,label){
+  if(b.dataset.armed)return true;
+  b.dataset.armed='1';const old=b.textContent;b.textContent=label;
+  setTimeout(()=>{delete b.dataset.armed;b.textContent=old},3000);return false;
+}
+
+const acts={
+  chseat(){picking=!picking||!seat;render()},
+  nmok(){
+    const s=pendSeat;if(!s)return;
+    const nm=$('nm').value.trim()||('審査員'+s.slice(1));
+    seat=s;remember(s);picking=false;pendSeat=null;$('namebox').hidden=true;$('nm').value='';
+    setJudge(s,{name:nm});
+  },
+  submit(){
+    const sel=st.sel;if(!seat){toast('先に席を選んでね');return}
+    if(!sel||isOpen(sel))return;
+    st.last=st.draft;
+    setJudge(seat,{scores:{...(judges[seat]?.scores||{}),[sel]:st.draft}});
+    toast(`${combo(sel).name}に${st.draft}点！`);
+  },
+  open(){const sel=st.sel;if(sel)setShow({open:{...(show.open||{}),[sel]:true},cur:sel})},
+  newRoom(){
+    const a='abcdefghjkmnpqrstuvwxyz',code=Array.from({length:4},()=>a[Math.random()*a.length|0]).join('')+String(Math.random()*90+10|0);
+    try{sessionStorage.setItem('owk-new',code.toUpperCase())}catch(e){}
+    location.href=location.pathname+'?r='+code.toUpperCase()+(qs.get('b')?'&b='+encodeURIComponent(BROKER):'');
+  },
+  joinRoom(){const v=$('joinCode').value.trim().replace(/[^a-z0-9]/gi,'');if(v.length<4){toast('部屋コードを入れてね');return}location.href=location.pathname+'?r='+v.toUpperCase()+(qs.get('b')?'&b='+encodeURIComponent(BROKER):'')},
+  async copyUrl(){try{await navigator.clipboard.writeText(roomUrl());toast('リンクをコピーしました')}catch(e){toast('コピーできませんでした。リンクを長押ししてコピーしてね')}},
+  replay(){if(st.sel)queue(()=>reveal(st.sel))},
+  replayFinal(){queue(revealFinal)},
+  snd(){sound=!sound;try{localStorage.setItem('owk-snd',sound?'1':'0')}catch(e){}unlock();sndLabel()},
+  unopen(){const sel=st.sel,o={...(show.open||{})};delete o[sel];seen.delete(sel);setShow({open:o})},
+  next(){const i=idx(show.cur||st.sel),n=show.combos[i+1];if(n){setShow({cur:n.id});selectCombo(n.id)}},
+  startFinal(){
+    const r=ranking();if(r.length<3){toast('得点オープン済みの組が3組以上必要です');return}
+    setShow({finalOn:true,finalOpen:false,finalIds:r.slice(0,3).map(x=>x.c.id),finalKey:Date.now()});
+    st.tab='score';render();scrollTo(0,0);
+  },
+  finalOpen(){setShow({finalOpen:true})},
+  finalUnopen(){setShow({finalOpen:false})},
+  endFinal(){setShow({finalOn:false,finalOpen:false})},
+  bulk(){
+    const names=$('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.slice(0,30));
+    if(!names.length){toast('コンビ名を入力してね');return}
+    if(!showReady){toast('読み込み中…');return}
+    const add=names.map(n=>({id:newId()+Math.random().toString(36).slice(2,4),name:n}));
+    const combos=[...show.combos,...add];
+    $('bulk').value='';$('bulk').blur();
+    setShow({combos,cur:show.cur||combos[0].id});toast(`${add.length}組を追加しました`);
+  },
+  setcur(b){setShow({cur:b.dataset.id});selectCombo(b.dataset.id)},
+  up(b){move(b.dataset.id,-1)},down(b){move(b.dataset.id,1)},
+  del(b){
+    if(!armed(b,'消す?'))return;
+    const id=b.dataset.id,combos=show.combos.filter(c=>c.id!==id),o={...(show.open||{})};delete o[id];
+    setShow({combos,open:o,cur:show.cur===id?(combos[0]?.id||null):show.cur,finalIds:(show.finalIds||[]).filter(x=>x!==id)});
+  },
+  reset(b){
+    if(!armed(b,'もう一度押すと全部消えます'))return;
+    if(!showReady||!judgesReady){toast('読み込み中…');return}
+    SEATS.forEach(s=>save('judges/'+s,null));save('meta/show',null);
+    show={...DEF};judges={};seen.clear();seat=null;try{localStorage.removeItem('owk-seat-'+ROOM)}catch(e){}
+    st.sel=null;render();toast('リセットしました');
+  },
+  async copy(){
+    const lines=['【おうち審査員 結果】'];
+    const ch=champText();if(ch)lines.push(`優勝：${ch}`);
+    ranking().forEach(x=>lines.push(`${x.rank}位 ${x.c.name} ${x.t}点`));
+    lines.push('',`審査員：${SEATS.map(nameOf).join('、')}`);
+    try{await navigator.clipboard.writeText(lines.join('\n'));toast('コピーしました。LINEなどに貼れます')}catch(e){toast('コピーできませんでした')}
+  }
+};
+function move(id,d){const a=[...show.combos],i=a.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];setShow({combos:a})}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.tab){st.tab=b.dataset.tab;render();scrollTo(0,0)}
+  else if(b.dataset.seat){
+    const s=b.dataset.seat;
+    if(judges[s]?.name){seat=s;remember(s);picking=false;$('namebox').hidden=true;if(st.sel)selectCombo(st.sel);else render()}
+    else{pendSeat=s;$('namebox').hidden=false;$('nm').focus()}
+  }
+  else if(b.dataset.c)selectCombo(b.dataset.c);
+  else if(b.dataset.d)setDraft(st.draft+(+b.dataset.d));
+  else if(b.dataset.v){if(!seat||show.finalOpen)return;setJudge(seat,{final:{k:show.finalKey,v:b.dataset.v}});toast(`${combo(b.dataset.v).name}に投票しました`)}
+  else if(b.dataset.act&&acts[b.dataset.act])acts[b.dataset.act](b);
+});
+$('rng').addEventListener('input',e=>setDraft(+e.target.value));
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')acts.nmok()});
+document.addEventListener('change',e=>{
+  const t=e.target,id=t.id||'';
+  if(id.startsWith('cn-')){const cid=id.slice(3),v=t.value.trim().slice(0,30);if(!v)return;setShow({combos:show.combos.map(c=>c.id===cid?{...c,name:v}:c)})}
+  else if(id.startsWith('jn-')){setJudge(id.slice(3),{name:t.value.trim().slice(0,12)})}
+});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!($('p-set').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)))renderSet()},0));
+
+/* ===== 発表演出 ===== */
+let seenFinal=null,ac=null,sound=true,R={fast:true},chain=Promise.resolve();
+try{sound=localStorage.getItem('owk-snd')!=='0'}catch(e){}
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sndLabel(){$('snd').textContent='効果音 '+(sound?'ON':'OFF');$('snd').setAttribute('aria-pressed',sound)}
+function unlock(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){}}
+addEventListener('pointerdown',unlock,true);
+const live=()=>sound&&ac&&ac.state==='running'&&!R.fast;
+function noise(t,dur,gain,freq,q=.9){const n=Math.max(1,ac.sampleRate*dur|0),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=ac.createGain();g.gain.value=gain;s.connect(f).connect(g).connect(ac.destination);s.start(t)}
+function tone(t,f,dur,gain,type='sine',to){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
+const sfx={
+  roll(sec){if(!live())return;const t=ac.currentTime;for(let x=0;x<sec;x+=.04)noise(t+x,.06,.08+.45*(x/sec)**2,1500+Math.random()*400)},
+  pop(k=0){if(!live())return;const t=ac.currentTime;tone(t,520+k*40,.18,.25,'triangle');noise(t,.08,.25,2500)},
+  tick(){if(!live())return;tone(ac.currentTime,1600,.03,.06,'square')},
+  hit(){if(!live())return;const t=ac.currentTime;tone(t,140,.6,.9,'sine',40);noise(t,.5,.5,4000,.5)},
+  boom(){if(!live())return;const t=ac.currentTime;tone(t,110,1.2,1,'sine',30);noise(t,1.6,.7,6000,.4);noise(t,.3,.6,900)},
+  fan(){if(!live())return;const t=ac.currentTime;[[523,0],[659,.14],[784,.28],[1047,.42],[784,.62],[1047,.76]].forEach(([f,d])=>{tone(t+d,f,.25,.18,'square');tone(t+d,f/2,.3,.15,'triangle')});[523,659,784,1047].forEach(f=>{tone(t+1,f,1.8,.12,'square');tone(t+1,f/2,1.8,.1,'triangle')});noise(t+1,2,.5,7000,.4)}
+};
+const sleep=ms=>R.fast?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+function queue(fn){chain=chain.then(fn).catch(()=>{})}
+function checkShow(){
+  if(firstShow)return;
+  for(const k of Object.keys(show.open||{}))if(show.open[k]&&!seen.has(k)){seen.add(k);queue(()=>reveal(k))}
+  if(show.finalOn&&show.finalOpen&&seenFinal!==show.finalKey){seenFinal=show.finalKey;queue(revealFinal)}
+}
+function openStage(html){
+  const S=$('show');S.innerHTML=`<div class="beam l"></div><div class="beam r"></div><div class="in">${html}<div class="s-btns" id="sBtns"><button data-act="sSkip" id="sSkip">スキップ</button></div></div>`;
+  S.hidden=false;S.scrollTop=0;document.body.style.overflow='hidden';
+}
+function finishStage(){const b=$('sBtns');if(b)b.innerHTML='<button class="go" data-act="sClose">閉じる</button>'}
+let closer=null;
+function waitClose(){return new Promise(r=>closer=r)}
+acts.sSkip=()=>{R.fast=true};
+acts.sClose=()=>{R.fast=true;$('show').hidden=true;$('confetti').hidden=true;document.body.style.overflow='';closer&&closer();closer=null;render()};
+function countUp(el,to,ms){
+  return new Promise(res=>{
+    if(R.fast||!to){el.textContent=to;return res()}
+    const t0=performance.now();let lt=0;
+    const f=t=>{if(R.fast){el.textContent=to;return res()}
+      const p=Math.min(1,(t-t0)/ms),e=1-(1-p)**3;el.textContent=Math.round(to*e);
+      if(t-lt>70){sfx.tick();lt=t}
+      p<1?requestAnimationFrame(f):res()};
+    requestAnimationFrame(f);
+  });
+}
+async function reveal(cid){
+  const c=combo(cid);if(!c)return;
+  R={fast:reduced()};
+  const i=idx(cid);
+  openStage(`<p class="s-ord">${i+1}組目</p><h2 class="s-name">${esc(c.name)}</h2>
+    <div class="s-cards">${SEATS.map(s=>`<div class="sc" id="sc-${s}"><small>${esc(nameOf(s))}</small><b>?</b></div>`).join('')}</div>
+    <div class="s-tot" id="sTot" hidden><small>合計得点</small><b>0</b></div>
+    <div id="sRank"></div><div id="sBoard"></div>`);
+  sfx.roll(1.6);await sleep(1800);
+  const sc=SEATS.map(s=>scoreOf(s,cid)),vals=sc.filter(v=>v!=null),mx=vals.length?Math.max(...vals):null;
+  for(let k=0;k<SEATS.length;k++){
+    const el=$('sc-'+SEATS[k]);if(!el)return;
+    el.classList.add('open');el.querySelector('b').textContent=sc[k]??'—';
+    sfx.pop(k);await sleep(sc[k]==null?250:560);
+  }
+  await sleep(300);
+  SEATS.forEach((s,k)=>{if(sc[k]!=null&&sc[k]===mx)$('sc-'+s)?.classList.add('top')});
+  if(mx!=null)sfx.hit();
+  await sleep(1000);
+  const T=$('sTot');if(!T)return;T.hidden=false;
+  sfx.roll(2.2);await sleep(400);
+  await countUp(T.querySelector('b'),total(cid),2200);
+  T.classList.add('done');sfx.boom();
+  await sleep(1100);
+  const after=ranking(),me=after.find(x=>x.c.id===cid),before=after.filter(x=>x.c.id!==cid);
+  const rk=me?me.rank:1;
+  $('sRank').innerHTML=`<span class="stamp ${rk===1?'gold':''}">${rk===1?'暫定1位！':`暫定${rk}位`}</span>`;
+  sfx.hit();await sleep(1200);
+  const top3=after.slice(0,3),out=before.slice(0,3).filter(x=>!top3.some(y=>y.c.id===x.c.id));
+  $('sBoard').innerHTML=`<div class="board"><p>暫定ランキング</p>
+    ${[0,1,2].map(k=>{const x=top3[k];return x?`<div class="seat ${x.c.id===cid?'new':''}"><span>${x.rank}位</span><b>${esc(x.c.name)}</b><em>${x.t}</em></div>`:`<div class="seat empty"><span>${k+1}位</span><b>空席</b><em></em></div>`}).join('')}
+    ${out.length?`<p class="out">暫定ランキングから外れたのは… <s>${out.map(x=>esc(x.c.name)).join('、')}</s></p>`:rk>3?`<p class="out">惜しくも${rk}位。暫定3位以内には入れず</p>`:''}</div>`;
+  finishStage();
+  await waitClose();
+}
+async function revealFinal(){
+  const ids=(show.finalIds||[]).filter(combo);if(!ids.length)return;
+  R={fast:reduced()};
+  const tally=Object.fromEntries(ids.map(id=>[id,0]));
+  openStage(`<p class="s-ord">FINAL ROUND</p><h2 class="s-name">最終決戦 結果発表</h2>
+    <div class="vlog" id="vlog">審査員の投票を順番に発表します</div>
+    <div class="tally">${ids.map(id=>`<div class="col" id="col-${id}"><em>0</em><i></i><b>${esc(combo(id).name)}</b></div>`).join('')}</div>
+    <div id="sWin"></div>`);
+  sfx.roll(1.4);await sleep(1600);
+  const voters=SEATS.filter(s=>myVote(s)&&ids.includes(myVote(s)));
+  for(const s of voters){
+    const v=myVote(s),log=$('vlog');if(!log)return;tally[v]++;
+    log.classList.remove('pop');void log.offsetWidth;log.classList.add('pop');
+    log.innerHTML=`${esc(nameOf(s))} → <span>${esc(combo(v).name)}</span>`;
+    const col=$('col-'+v);col.querySelector('em').textContent=tally[v];
+    ids.forEach(id=>{$('col-'+id).querySelector('i').style.height=(tally[id]/9*150)+'px'});
+    sfx.pop(tally[v]);await sleep(1100);
+  }
+  const best=Math.max(0,...Object.values(tally)),win=ids.filter(id=>tally[id]===best&&best>0);
+  $('vlog').textContent='優勝は…';sfx.roll(2.4);await sleep(2600);
+  win.forEach(id=>$('col-'+id)?.classList.add('win'));
+  $('sWin').innerHTML=win.length?`<span class="stamp gold">優勝</span><div class="crown">${win.map(id=>esc(combo(id).name)).join(' ／ ')}</div>`:'<p class="out">投票がありませんでした</p>';
+  $('vlog').textContent=win.length?`${best}票獲得！`:'';
+  sfx.boom();sfx.fan();confetti();
+  finishStage();
+  await waitClose();
+}
+function confetti(){
+  if(reduced())return;
+  const cv=$('confetti'),x=cv.getContext('2d');cv.hidden=false;
+  const W=cv.width=innerWidth,H=cv.height=innerHeight,cols=['#ffd23a','#fff5e6','#e8213a','#ffb000','#ffffff'];
+  const ps=Array.from({length:180},()=>({x:Math.random()*W,y:-Math.random()*H*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,c:cols[Math.random()*cols.length|0]}));
+  const t0=performance.now();
+  const f=t=>{if(cv.hidden)return;x.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore()});
+    t-t0<6000?requestAnimationFrame(f):(cv.hidden=true)};
+  requestAnimationFrame(f);
+}
+
+function connect(){
+  const timer=setTimeout(()=>{if(!showReady)banner('接続に時間がかかっています。電波の良い場所でページを開き直してみてね')},12000);
+  if(!window.mqtt){clearTimeout(timer);banner('通信の準備に失敗しました。ページを再読み込みしてね');return}
+  db=makeDb();
+  db.doc('meta/show').onSnapshot(s=>{
+    if(!s.exists&&s.metadata&&s.metadata.fromCache)return;
+    clearTimeout(timer);banner('');
+    show={...DEF,...(s.exists?s.data():{})};showReady=true;
+    if(firstShow){Object.keys(show.open||{}).forEach(k=>seen.add(k));if(show.finalOn&&show.finalOpen)seenFinal=show.finalKey;firstShow=false}
+    checkShow();
+    if(show.cur!==lastCur){lastCur=show.cur;if(show.cur){selectCombo(show.cur);return}}
+    render();
+  });
+  db.collection('judges').onSnapshot(q=>{
+    if(q.metadata&&q.metadata.fromCache)return;
+    const j={};q.docs.forEach(d=>{const v=d.data()||{},k=v.seat||d.id;if(SEATS.includes(k))j[k]=v});
+    judges=j;judgesReady=true;render();
+  });
+}
+
+function renderInv(){
+  const u=roomUrl();
+  $('roomCode').textContent=ROOM.toUpperCase();$('roomUrl').textContent=u;
+  $('lineBtn').href='https://line.me/R/share?text='+encodeURIComponent('おうち審査員の部屋はこちら！\n'+u);
+  try{const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){$('qr').hidden=true}
+}
+
+function start(){
+  if(!ROOM){$('lobby').hidden=false;return}
+  try{if(sessionStorage.getItem('owk-new')===ROOM.toUpperCase()){st.tab='inv';sessionStorage.removeItem('owk-new')}}catch(e){}
+  document.title='おうち審査員 '+ROOM.toUpperCase();
+  setDraft(st.draft);sndLabel();renderInv();render();connect();
+}
+start();
+}
+</script>
+</body>
+</html>
