@@ -164,6 +164,10 @@ section h3{font-size:22px;margin:24px 0 8px}
 .qr svg{display:block;width:100%;height:auto}
 .url{font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin:0 0 12px}
 a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#06c755;color:#fff;font-weight:700;text-decoration:none;flex:1 1 140px}
+#scorer.compact{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+#scorer.compact::before{content:"あなたの点数（入力・修正）";display:block;color:var(--mut);font-size:14px;font-weight:700}
+#scorer.compact .big{font-size:64px;margin-top:4px}
+.reveal .cards b{font-size:clamp(30px,9vw,40px)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.anim .card{animation:none}}
 </style>
@@ -403,14 +407,16 @@ function renderScore(){
   else if(op)ms.innerHTML=my!=null?`あなたの点数 <b>${my}点</b>・発表後も修正すると合計に反映されます`:'まだ入れていません。今から入れても合計に反映されます';
   else ms.innerHTML=my!=null?`提出済み <b>${my}点</b>・オープン前なら修正できます`:'まだ提出していません';
   const n=count(sel);
-  $('dots').innerHTML=SEATS.map(s=>`<span class="${scoreOf(s,sel)!=null?'ok':''}">${esc(nameOf(s))}${scoreOf(s,sel)!=null?' ✓':''}</span>`).join('');
-  const rv=$('reveal');
+  $('dots').innerHTML=op?'':SEATS.map(s=>`<span class="${scoreOf(s,sel)!=null?'ok':''}">${esc(nameOf(s))}${scoreOf(s,sel)!=null?' ✓':''}</span>`).join('');
+  const rv=$('reveal'),scr=$('scorer'),stg=rv.parentNode;
+  if(op){if(rv.nextElementSibling!==scr)stg.insertBefore(rv,scr);scr.classList.add('compact')}
+  else{if(scr.nextElementSibling!==rv)stg.insertBefore(scr,rv);scr.classList.remove('compact')}
   if(op){
     const sc=SEATS.map(s=>scoreOf(s,sel)).filter(v=>v!=null),mx=Math.max(...sc);
     const r=ranking().find(x=>x.c.id===sel);
     rv.className='reveal';
     rv.innerHTML=`<div class="cards">${SEATS.map((s,k)=>{const v=scoreOf(s,sel);return `<div class="card ${v!=null&&v===mx?'top':''}" style="animation-delay:${k*.12}s"><small>${esc(nameOf(s))}</small><b>${v??'—'}</b></div>`}).join('')}</div>
-    <div class="tot"><b>${total(sel)}</b><span>点・現在${r?r.rank:'-'}位</span></div><p class="note">${n}人の合計${n<9?`・残り${9-n}人は入れたら自動で反映`:''}</p><button data-act="replay" style="margin-top:6px">発表演出をもう一度</button>`;
+    <div class="tot"><b>${total(sel)}</b><span>点・現在${r?r.rank:'-'}位</span></div><p class="note" style="margin-bottom:0">${n}人の合計${n<9?`・残り${9-n}人は入れたら自動で反映`:''}</p><button data-act="replay" style="margin-top:6px">発表演出をもう一度</button>`;
   }else{
     rv.className='reveal';
     rv.innerHTML=`<p class="wait">得点オープン待ち・${n}/9人が提出</p>`;
