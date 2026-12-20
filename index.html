@@ -133,6 +133,10 @@ section h3{font-size:22px;margin:24px 0 8px}
 .seat b{overflow-wrap:anywhere}.seat em{font:400 20px "Dela Gothic One",sans-serif;font-style:normal}
 .seat.new{background:var(--gold);color:#3a0710;animation:glow 1.2s ease-in-out 3}
 .seat.new span{color:#3a0710}
+.seat.low{padding:6px 10px;margin-top:4px;background:rgba(42,5,12,.7)}
+.seat.low span,.seat.low em{font-size:16px}
+.seat.new.low{background:var(--gold);color:#3a0710}.seat.new.low span{color:#3a0710}
+.board .line{margin:10px 0 2px;font-size:12px;color:var(--gold);border-top:1px dashed rgba(255,210,58,.5);padding-top:6px}
 .seat.empty{color:rgba(255,255,255,.4)}
 @keyframes glow{50%{box-shadow:0 0 0 4px rgba(255,210,58,.4),0 0 30px rgba(255,210,58,.7)}}
 .out{margin:10px 0 0;color:#f4cfc4}.out s{color:#fff;font-weight:700}
@@ -752,9 +756,13 @@ function stampHtml(cid){const me=ranking().find(x=>x.c.id===cid),rk=me?me.rank:1
 function boardHtml(cid){
   const after=ranking(),me=after.find(x=>x.c.id===cid),rk=me?me.rank:1,before=after.filter(x=>x.c.id!==cid);
   const top3=after.slice(0,3),out=before.slice(0,3).filter(x=>!top3.some(y=>y.c.id===x.c.id));
+  const rest=show.combos.filter(c=>!isOpen(c.id));
+  const row=(x,k)=>`${k===3?'<p class="line">ここまで最終決戦圏内</p>':''}<div class="seat ${x.c.id===cid?'new':''} ${k>=3?'low':''}"><span>${x.rank}位</span><b>${esc(x.c.name)}</b><em>${x.t}</em></div>`;
   return `<div class="board"><p>暫定ランキング</p>
-    ${[0,1,2].map(k=>{const x=top3[k];return x?`<div class="seat ${x.c.id===cid?'new':''}"><span>${x.rank}位</span><b>${esc(x.c.name)}</b><em>${x.t}</em></div>`:`<div class="seat empty"><span>${k+1}位</span><b>空席</b><em></em></div>`}).join('')}
-    ${out.length?`<p class="out">暫定ランキングから外れたのは… <s>${out.map(x=>esc(x.c.name)).join('、')}</s></p>`:rk>3?`<p class="out">惜しくも${rk}位。暫定3位以内には入れず</p>`:''}</div>`;
+    ${after.map(row).join('')}
+    ${after.length<3?[...Array(3-after.length)].map((_,k)=>`<div class="seat empty"><span>${after.length+k+1}位</span><b>空席</b><em></em></div>`).join(''):''}
+    ${out.length?`<p class="out">最終決戦圏内から外れたのは… <s>${out.map(x=>esc(x.c.name)).join('、')}</s></p>`:rk>3?`<p class="out">惜しくも${rk}位。3位以内には入れず</p>`:''}
+    ${rest.length?`<p class="out" style="font-size:13px">まだ発表前：${rest.map(c=>esc(c.name)).join('、')}</p>`:''}</div>`;
 }
 function refreshStage(){
   const cid=stage.cid;if(!cid||!stage.done||$('show').hidden||!$('sTot'))return;
