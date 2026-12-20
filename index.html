@@ -270,6 +270,7 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;bor
     <h3>審査員別の点数</h3>
     <div class="scroll"><table id="mx"></table></div>
     <div class="row" style="margin-top:16px"><button class="primary" data-act="story">ストーリーズ用の画像を作る</button></div>
+    <div class="row"><button class="primary" data-act="diag">審査員の診断カルテを作る</button></div>
     <div class="row"><button data-act="copy">結果をテキストでコピー</button></div>
   </section>
 
@@ -726,19 +727,99 @@ async function storyImage(){
   x.textAlign='center';x.fillStyle='#ffd23a';x.font=`700 30px ${B}`;x.fillText('#おうち審査員  #M1グランプリ',W/2,H-82);
   return cv;
 }
-acts.story=async b=>{
+async function makeImg(b,fn,name){
   if(!show.combos.length){toast('まだ結果がありません');return}
   const old=b.textContent;b.disabled=true;b.textContent='画像を作っています…';
   try{
-    const cv=await storyImage();const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const cv=await fn();if(!cv){b.disabled=false;b.textContent=old;return}
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     if(storyUrl)URL.revokeObjectURL(storyUrl);storyUrl=URL.createObjectURL(blob);
-    storyFile=new File([blob],'ouchi-shinsain.png',{type:'image/png'});
-    $('imgvImg').src=storyUrl;$('dlImg').href=storyUrl;
+    storyFile=new File([blob],name,{type:'image/png'});
+    $('imgvImg').src=storyUrl;$('dlImg').href=storyUrl;$('dlImg').download=name;
     let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[storyFile]}))}catch(e){}
     $('shareBtn').hidden=!can;$('imgv').hidden=false;document.body.style.overflow='hidden';
-  }catch(e){toast('画像を作れませんでした')}
+  }catch(e){console.error(e);toast('画像を作れませんでした')}
   b.disabled=false;b.textContent=old;
-};
+}
+acts.story=b=>makeImg(b,storyImage,'ouchi-shinsain.png');
+acts.diag=b=>makeImg(b,diagImage,'ouchi-shinsain-shindan.png');
+
+/* ===== 審査員診断（データは読むだけ） ===== */
+const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function corr(a,b){if(a.length<3)return null;const ma=avgOf(a),mb=avgOf(b);let n=0,da=0,db=0;a.forEach((v,i)=>{n+=(v-ma)*(b[i]-mb);da+=(v-ma)**2;db+=(b[i]-mb)**2});return da&&db?n/Math.sqrt(da*db):0}
+const sync=r=>r==null?null:Math.round((r+1)*50);
+const sg=d=>Math.abs(d)<.05?'±0':(d>0?'+':'')+d.toFixed(1);
+function analyze(){
+  const cs=show.combos.filter(c=>isOpen(c.id));
+  const js=SEATS.filter(s=>cs.filter(c=>scoreOf(s,c.id)!=null).length>=3);
+  const P=js.map(s=>{
+    const sc=cs.filter(c=>scoreOf(s,c.id)!=null).map(c=>{const v=scoreOf(s,c.id),o=SEATS.filter(t=>t!==s).map(t=>scoreOf(t,c.id)).filter(x=>x!=null);return{c,v,o:o.length?avgOf(o):null}}).filter(x=>x.o!=null);
+    const vals=sc.map(x=>x.v),avg=avgOf(vals),sd=Math.sqrt(avgOf(vals.map(v=>(v-avg)**2)));
+    const diff=avgOf(sc.map(x=>x.v-x.o)),fav=sc.reduce((a,x)=>x.v-x.o>a.v-a.o?x:a,sc[0]),hate=sc.reduce((a,x)=>x.v-x.o<a.v-a.o?x:a,sc[0]);
+    return{s,name:nameOf(s),avg,sd,diff,fav,hate,hi:Math.max(...vals),lo:Math.min(...vals),r:corr(sc.map(x=>x.v),sc.map(x=>x.o)),n:vals.length};
+  });
+  const pairs=[];
+  P.forEach((a,i)=>P.slice(i+1).forEach(b=>{const sh=cs.filter(c=>scoreOf(a.s,c.id)!=null&&scoreOf(b.s,c.id)!=null);const r=corr(sh.map(c=>scoreOf(a.s,c.id)),sh.map(c=>scoreOf(b.s,c.id)));if(r!=null)pairs.push({a,b,r})}));
+  P.forEach(p=>{const mine=pairs.filter(x=>x.a===p||x.b===p).sort((x,y)=>y.r-x.r);p.twin=mine[0]?{who:mine[0].a===p?mine[0].b:mine[0].a,r:mine[0].r}:null});
+  const sds=P.map(p=>p.sd).sort((a,b)=>a-b),med=sds.length?sds[sds.length>>1]:0;
+  const T={amai:['盛り上げ番長','ほめ上手','全組に優しい仏'],futsu:['直感ジャッジ','バランスの良識派','ブレない安定株'],kara:['鬼の審査委員長','シビアな目利き','クールな職人']};
+  P.forEach(p=>{
+    const g=p.diff>=1.5?'amai':p.diff<=-1.5?'kara':'futsu',v=p.sd>=med*1.25&&p.sd-med>=0.8?0:p.sd<=med*.8?2:1;
+    p.type=T[g][v];
+    p.tags=[g==='amai'?'甘口':g==='kara'?'辛口':'ふつう',['メリハリ型','標準','安定型'][v]];
+    p.say=p.r==null?'':p.r>=.7?'みんなの感覚の代弁者':p.r>=.3?'ほどよくみんなとシンクロ':p.r>=0?'わりと独自のセンス':'我が道を行く異端児';
+  });
+  return{P,pairs:pairs.sort((x,y)=>y.r-x.r),n:cs.length};
+}
+async function diagImage(){
+  const A=analyze();
+  if(A.P.length<2){toast('発表済みの組が3組以上、審査員が2人以上いると診断できます');return null}
+  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const D='"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif',B='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif';
+  const txt='審査員診断カルテおうちいちばん甘口辛口シンクロ率ペア独自路線平均振れ幅最高最低推し似てる人みんなより組の採点から分析0123456789.+-±%×／・：'+A.P.map(p=>p.name+p.type+p.say+p.fav.c.name).join('');
+  try{await Promise.race([Promise.all([document.fonts.load(`60px "Dela Gothic One"`,txt),document.fonts.load(`700 40px "Zen Kaku Gothic New"`,txt)]),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a8182f');g.addColorStop(.3,'#5a0814');g.addColorStop(1,'#120104');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.globalCompositeOperation='lighter';
+  for(const [cx,a] of [[180,-.3],[900,.3]]){x.save();x.translate(cx,-80);x.rotate(a);const bg=x.createLinearGradient(0,0,0,900);bg.addColorStop(0,'rgba(255,225,150,.25)');bg.addColorStop(1,'rgba(255,225,150,0)');x.fillStyle=bg;x.beginPath();x.moveTo(-30,0);x.lineTo(30,0);x.lineTo(220,900);x.lineTo(-220,900);x.closePath();x.fill();x.restore()}
+  x.restore();
+  const rnd=seeded(1220);x.fillStyle='#ffd23a';for(let i=0;i<26;i++){const v=rnd()*300,px=v<150?50+v:W-50-(v-150),py=60+rnd()*300;x.globalAlpha=.4+rnd()*.5;star(x,px,py,4+rnd()*12)}x.globalAlpha=1;
+  x.strokeStyle='#ffd23a';x.lineWidth=6;x.strokeRect(28,28,W-56,H-56);x.lineWidth=2;x.strokeRect(42,42,W-84,H-84);
+  for(const [cx,cy] of [[28,28],[W-28,28],[28,H-28],[W-28,H-28]])star(x,cx,cy,26);
+  x.textAlign='center';
+  x.fillStyle='#ffd23a';x.font=`700 30px ${B}`;x.fillText('★ おうち審査員 ★',W/2,118);
+  x.save();x.shadowColor='rgba(255,210,58,.7)';x.shadowBlur=30;x.fillStyle='#fff';x.font=`84px ${D}`;x.fillText('審査員 診断カルテ',W/2,212);x.restore();
+  x.fillStyle='#f4cfc4';x.font=`26px ${B}`;x.fillText(`${A.n}組 × ${A.P.length}人の採点から分析しました`,W/2,262);
+  // サマリー
+  const P=A.P,am=[...P].sort((a,b)=>b.diff-a.diff),uq=[...P].sort((a,b)=>(a.r??1)-(b.r??1)),best=A.pairs[0];
+  const sum=[
+    ['いちばん甘口',`${am[0].name}（みんなより${sg(am[0].diff)}点）`],
+    ['いちばん辛口',`${am[am.length-1].name}（みんなより${sg(am[am.length-1].diff)}点）`],
+    ['シンクロ率No.1',best?`${best.a.name} × ${best.b.name}（${sync(best.r)}%）`:'—'],
+    ['独自路線No.1',uq[0].r!=null?`${uq[0].name}（みんなとのシンクロ ${sync(uq[0].r)}%）`:'—'],
+  ];
+  const sy=300;x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.roundRect(70,sy,W-140,250,22);x.fill();x.strokeStyle='rgba(255,210,58,.5)';x.lineWidth=2;x.stroke();
+  sum.forEach(([k,v],i)=>{const yy=sy+52+i*56;x.textAlign='left';x.fillStyle='#ffd23a';x.font=`700 28px ${B}`;x.fillText(k,104,yy);x.fillStyle='#fff';fitFont(x,v,32,18,W-140-300,B,'700');x.fillText(v,370,yy)});
+  // カード
+  const cols=3,gap=18,cw=(W-112-gap*(cols-1))/cols,top=590,rows=Math.ceil(P.length/cols),ch=Math.min(400,(H-110-top-gap*(rows-1))/rows);
+  P.forEach((p,i)=>{
+    const cx=56+(i%cols)*(cw+gap),cy=top+Math.floor(i/cols)*(ch+gap),pad=18,w=cw-pad*2;
+    x.fillStyle='rgba(42,5,12,.92)';x.beginPath();x.roundRect(cx,cy,cw,ch,20);x.fill();x.strokeStyle='rgba(255,210,58,.55)';x.lineWidth=2;x.stroke();
+    x.textAlign='left';let yy=cy+50;
+    x.fillStyle='#fff';fitFont(x,p.name,34,18,w,D);x.fillText(p.name,cx+pad,yy);
+    yy+=48;x.fillStyle='#ffd23a';x.beginPath();x.roundRect(cx+pad-4,yy-34,w+8,46,10);x.fill();
+    x.fillStyle='#3a0710';fitFont(x,p.type,28,16,w-8,D);x.fillText(p.type,cx+pad+4,yy-2);
+    yy+=38;x.fillStyle='#f4cfc4';x.font=`700 20px ${B}`;x.fillText(p.tags.join('・'),cx+pad,yy);
+    const line=(k,v,hl)=>{yy+=40;x.fillStyle='#f4cfc4';x.font=`20px ${B}`;x.fillText(k,cx+pad,yy);x.fillStyle=hl?'#ffd23a':'#fff';fitFont(x,v,24,14,w-70,B,'700');x.fillText(v,cx+pad+70,yy)};
+    line('平均',`${p.avg.toFixed(1)}点（${sg(p.diff)}）`);
+    line('振れ幅',`±${p.sd.toFixed(1)}（${p.lo}〜${p.hi}）`);
+    line('推し',p.fav.c.name,true);
+    line('似てる',p.twin?`${p.twin.who.name} ${sync(p.twin.r)}%`:'—');
+    yy+=46;x.fillStyle='#ffd23a';fitFont(x,'「'+p.say+'」',22,14,w,B,'700');x.fillText('「'+p.say+'」',cx+pad,Math.min(yy,cy+ch-18));
+  });
+  x.textAlign='center';x.fillStyle='rgba(255,245,230,.7)';x.font=`20px ${B}`;
+  x.fillText('（　）はみんなの平均との差。推し＝みんなより高くつけた組。似てる＝点数の動きが一番そろっている人',W/2,H-80);
+  return cv;
+}
 acts.shareImg=async()=>{try{await navigator.share({files:[storyFile]})}catch(e){if(e&&e.name!=='AbortError')toast('シェアできませんでした。画像を長押しして保存してね')}};
 acts.closeImg=()=>{$('imgv').hidden=true;document.body.style.overflow=''};
 
